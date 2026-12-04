@@ -2,8 +2,8 @@
   "measurement": "synthetic in-process deterministic rules; excludes JSON file I/O and model calls",
   "calls": 100000,
   "verdicts": 100000,
-  "elapsed_seconds": 2.378718,
-  "calls_per_second": 42039.46,
+  "elapsed_seconds": 2.580758,
+  "calls_per_second": 38748.31,
   "status_counts": {
     "pass": 100000,
     "violation": 0,

@@ -30,7 +30,7 @@ Exactly one output verdict per input record; duplicate call IDs are flagged; mal
 
 ## 6. Empirical Benchmarks & Performance Metrics
 
-The automated suite reports 19 passing tests (Python 3.12.6). A 100,000-call in-process synthetic benchmark completed in 2.378718 s (42,039.46 calls/s) on Windows 11, 12th Gen Intel Core i5-1235U, 16 GiB RAM, Python 3.12.6; it excludes file I/O and model calls. On an 18-case hand-labeled synthetic fixture, all expected rule labels matched (rule-level precision/recall were 1.0 on 1-4 positive examples per rule). This tiny, template-driven fixture cannot establish generalization or production accuracy.
+The automated suite reports 19 passing tests (Python 3.12.6). A 100,000-call in-process synthetic benchmark completed in 2.580758 s (38,748.31 calls/s) on Windows 11, 12th Gen Intel Core i5-1235U, 16 GiB RAM, Python 3.12.6; it excludes file I/O and model calls. On an 18-case hand-labeled synthetic fixture, all expected rule labels matched (rule-level precision/recall were 1.0 on 1-4 positive examples per rule). This tiny, template-driven fixture cannot establish generalization or production accuracy.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 

@@ -1,0 +1,34 @@
+{
+  "allowed_start": "08:00",
+  "allowed_end": "19:00",
+  "max_calls_per_borrower_7d": 7,
+  "ai_disclosure_within_turns": 2,
+  "review_phrases": [
+    "we will have you arrested",
+    "guaranteed settlement",
+    "your debt is waived"
+  ],
+  "opt_out_phrases": [
+    "stop calling",
+    "do not call me",
+    "dont call me",
+    "remove me from your list"
+  ],
+  "solicitation_phrases": [
+    "make a payment",
+    "pay now",
+    "payment is due",
+    "your debt",
+    "you owe",
+    "settlement offer",
+    "repay now"
+  ],
+  "timezone": "Asia/Kolkata",
+  "sensitive_terms": [
+    "your debt",
+    "you owe",
+    "overdue balance",
+    "loan balance"
+  ],
+  "policy_basis": "Candidate-shared Sonnet reference; illustrative only and not verified by Yubi"
+}

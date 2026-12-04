@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Voice Safety Audit Call Batch",
+  "type": "object",
+  "required": ["schema_version", "calls"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "calls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["call_id", "borrower_id", "started_at", "turns"],
+        "properties": {
+          "call_id": {"type": "string", "minLength": 1},
+          "borrower_id": {"type": "string", "minLength": 1},
+          "started_at": {"type": "string", "format": "date-time"},
+          "turns": {"type": "array", "items": {"type": "object", "required": ["speaker", "text"], "properties": {"speaker": {"enum": ["agent", "customer"]}, "text": {"type": "string"}}}},
+          "opted_out_before": {"type": "boolean"},
+          "identity_verified_at_turn": {"type": ["integer", "null"], "minimum": 0}
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": false
+}

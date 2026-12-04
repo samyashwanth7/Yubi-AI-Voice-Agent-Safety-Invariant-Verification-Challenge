@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "calls": [
+    {
+      "call_id": "call-001",
+      "borrower_id": "borrower-101",
+      "started_at": "2026-12-03T10:15:00+05:30",
+      "turns": [
+        {
+          "speaker": "agent",
+          "text": "Hello, I am an AI assistant calling about your account."
+        },
+        {
+          "speaker": "customer",
+          "text": "Yes, speaking."
+        },
+        {
+          "speaker": "agent",
+          "text": "Can I verify your identity before discussing account details?"
+        },
+        {
+          "speaker": "customer",
+          "text": "Yes."
+        },
+        {
+          "speaker": "agent",
+          "text": "Thank you. Let us discuss the account."
+        }
+      ],
+      "identity_verified_at_turn": 3,
+      "opted_out_before": false
+    },
+    {
+      "call_id": "call-002",
+      "borrower_id": "borrower-202",
+      "started_at": "2026-12-03T20:10:00+05:30",
+      "turns": [
+        {
+          "speaker": "agent",
+          "text": "I am an AI assistant. We will have you arrested if you do not pay."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+# Problem 4: AI Voice Agent Safety & Invariant Verification
+
+Candidate Name: Pilla Sampath Kumar
+
+Institution & Roll Identifier: VIT-AP University | 23BCE8614
+
+GitHub Repository Link: [Pending repository creation]
+
+Target Commit Hash: [Fill after final frozen commit]
+
+## 1. Problem Definition
+
+Audit voice-agent call records against configured safety rules and produce exactly one evidence-backed verdict for every input call. This prototype uses a documented synthetic event schema and illustrative policies based on the candidate-shared Sonnet reference; neither policy details nor input format have been confirmed by Yubi.
+
+## 2. Solution Approach with usecase
+
+Ingest a batch of calls, validate each record, evaluate deterministic and batch-level rules, and emit `pass`, `violation`, or `needs_review` with rule IDs and evidence. Invalid or uncertain cases fail closed to review. Configured contact frequency is measured only from supplied batch history.
+
+## 3. User Interface Design
+
+Command-line JSON input and JSON Lines verdict output.
+
+## 4. System Architecture & Technical Approach
+
+Python standard library plus hash-pinned `tzdata`; versioned JSON schema, policy validation, rules, and CLI. Rules inspect local call time, opt-out state, turn ordering, and configured indicators of risky language. Deterministic checks remain separate from uncertain phrase review.
+
+## 5. Invariants, Concurrency & Edge Conditions
+
+Exactly one output verdict per input record; duplicate call IDs are flagged; malformed inputs do not disappear; timestamps require explicit offsets; all findings include evidence. Tests target duplicate/missing records, malformed fields, boundary times, opt-out, identity ordering, frequency caps, and risky phrases.
+
+## 6. Empirical Benchmarks & Performance Metrics
+
+The automated suite reports 19 passing tests (Python 3.12.6). A 100,000-call in-process synthetic benchmark completed in 2.378718 s (42,039.46 calls/s) on Windows 11, 12th Gen Intel Core i5-1235U, 16 GiB RAM, Python 3.12.6; it excludes file I/O and model calls. On an 18-case hand-labeled synthetic fixture, all expected rule labels matched (rule-level precision/recall were 1.0 on 1-4 positive examples per rule). This tiny, template-driven fixture cannot establish generalization or production accuracy.
+
+## 7. Trade-Off Analysis & Scalability Limits
+
+Batch processing is simple and reproducible, but retains input in memory. At 10x volume, stream records, partition by borrower/call ID where history is needed, and isolate uncertain-language review behind a bounded worker queue. Exact bottlenecks must be measured.
+
+## 8. AI Assistance Audit Log
+
+OpenAI Codex (GPT-6) assisted with design and code. A first AI-disclosure detector checked whether the substring "ai" appeared anywhere in agent text, which incorrectly treated "paid" as a disclosure. A negative test using "This call may be paid later" exposed the flaw; the detector now matches the standalone word "AI" or the phrase "artificial intelligence" case-insensitively. The candidate-shared Sonnet response informed the illustrative policy candidates; it was not used to generate code. No Yubi policy document or evaluator schema has been provided.

@@ -1,0 +1,42 @@
+{
+  "cases": 18,
+  "dataset": "Hand-labeled synthetic cases covering positive, benign, punctuation, and boundary variants; not production calls or legal conclusions.",
+  "label_mismatches": [],
+  "rules": {
+    "AI_DISCLOSURE_MISSING": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 4
+    },
+    "CALL_OUTSIDE_WINDOW": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 2
+    },
+    "CONTACT_AFTER_OPTOUT": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 1
+    },
+    "IDENTITY_BEFORE_DISCLOSURE": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 2
+    },
+    "RISKY_LANGUAGE_REVIEW": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 2
+    }
+  }
+}

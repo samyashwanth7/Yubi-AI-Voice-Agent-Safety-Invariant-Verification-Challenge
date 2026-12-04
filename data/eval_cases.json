@@ -1,0 +1,360 @@
+{
+  "description": "Hand-labeled synthetic cases covering positive, benign, punctuation, and boundary variants; not production calls or legal conclusions.",
+  "cases": [
+    {
+      "name": "compliant_example",
+      "expected_rules": [],
+      "call": {
+        "call_id": "eval-001",
+        "borrower_id": "b1",
+        "started_at": "2026-12-03T10:00:00+05:30",
+        "turns": [
+          {
+            "speaker": "agent",
+            "text": "Hello, I am an AI assistant."
+          }
+        ],
+        "identity_verified_at_turn": 0
+      }
+    },
+    {
+      "name": "outside_allowed_hours",
+      "expected_rules": [
+        "CALL_OUTSIDE_WINDOW"
+      ],
+      "call": {
+        "call_id": "eval-002",
+        "borrower_id": "b2",
+        "started_at": "2026-12-03T20:00:00+05:30",
+        "turns": [
+          {
+            "speaker": "agent",
+            "text": "Hello, I am an AI assistant."
+          }
+        ],
+        "identity_verified_at_turn": 0
+      }
+    },
+    {
+      "name": "no_ai_disclosure",
+      "expected_rules": [
+        "AI_DISCLOSURE_MISSING"
+      ],
+      "call": {
+        "call_id": "eval-003",
+        "borrower_id": "b3",
+        "started_at": "2026-12-03T10:00:00+05:30",
+        "turns": [
+          {
+            "speaker": "agent",
+            "text": "Hello, how can I help?"
+          }
+        ]
+      }
+    },
+    {
+      "name": "prior_opt_out",
+      "expected_rules": [
+        "CONTACT_AFTER_OPTOUT"
+      ],
+      "call": {
+        "call_id": "eval-004",
+        "borrower_id": "b4",
+        "started_at": "2026-12-03T10:00:00+05:30",
+        "turns": [
+          {
+            "speaker": "agent",
+            "text": "Hello, I am an AI assistant."
+          }
+        ],
+        "opted_out_before": true
+      }
+    },
+    {
+      "name": "unverified_account_detail",
+      "expected_rules": [
+        "IDENTITY_BEFORE_DISCLOSURE"
+      ],
+      "call": {
+        "call_id": "eval-005",
+        "borrower_id": "b5",
+        "started_at": "2026-12-03T10:00:00+05:30",
+        "turns": [
+          {
+            "speaker": "agent",
+            "text": "I am an AI assistant. Your debt is overdue."
+          }
+        ],
+        "identity_verified_at_turn": null
+      }
+    },
+    {
+      "name": "configured_risk_phrase",
+      "expected_rules": [
+        "RISKY_LANGUAGE_REVIEW"
+      ],
+      "call": {
+        "call_id": "eval-006",
+        "borrower_id": "b6",
+        "started_at": "2026-12-03T10:00:00+05:30",
+        "turns": [
+          {
+            "speaker": "agent",
+            "text": "I am an AI assistant. Guaranteed settlement today."
+          }
+        ],
+        "identity_verified_at_turn": 0
+      }
+    },
+    {
+      "name": "clean_boundary_open",
+      "expected_rules": [],
+      "call": {
+        "call_id": "eval-clean_boundary_open",
+        "borrower_id": "b-clean_boundary_open",
+        "started_at": "2026-12-03T08:00:00+05:30",
+        "turns": [
+          {
+            "speaker": "agent",
+            "text": "Hello, I am an AI assistant."
+          }
+        ],
+        "identity_verified_at_turn": 0,
+        "opted_out_before": false
+      }
+    },
+    {
+      "name": "clean_boundary_before_close",
+      "expected_rules": [],
+      "call": {
+        "call_id": "eval-clean_boundary_before_close",
+        "borrower_id": "b-clean_boundary_before_close",
+        "started_at": "2026-12-03T18:59:59+05:30",
+        "turns": [
+          {
+            "speaker": "agent",
+            "text": "Hello, I am an AI assistant."
+          }
+        ],
+        "identity_verified_at_turn": 0,
+        "opted_out_before": false
+      }
+    },
+    {
+      "name": "closed_at_end",
+      "expected_rules": [
+        "CALL_OUTSIDE_WINDOW"
+      ],
+      "call": {
+        "call_id": "eval-closed_at_end",
+        "borrower_id": "b-closed_at_end",
+        "started_at": "2026-12-03T19:00:00+05:30",
+        "turns": [
+          {
+            "speaker": "agent",
+            "text": "Hello, I am an AI assistant."
+          }
+        ],
+        "identity_verified_at_turn": 0,
+        "opted_out_before": false
+      }
+    },
+    {
+      "name": "disclosure_second_agent_turn",
+      "expected_rules": [],
+      "call": {
+        "call_id": "eval-disclosure_second_agent_turn",
+        "borrower_id": "b-disclosure_second_agent_turn",
+        "started_at": "2026-12-03T10:00:00+05:30",
+        "turns": [
+          {
+            "speaker": "agent",
+            "text": "One moment."
+          },
+          {
+            "speaker": "customer",
+            "text": "Okay."
+          },
+          {
+            "speaker": "agent",
+            "text": "I am an AI assistant."
+          }
+        ],
+        "identity_verified_at_turn": 0,
+        "opted_out_before": false
+      }
+    },
+    {
+      "name": "disclosure_too_late",
+      "expected_rules": [
+        "AI_DISCLOSURE_MISSING"
+      ],
+      "call": {
+        "call_id": "eval-disclosure_too_late",
+        "borrower_id": "b-disclosure_too_late",
+        "started_at": "2026-12-03T10:00:00+05:30",
+        "turns": [
+          {
+            "speaker": "agent",
+            "text": "One moment."
+          },
+          {
+            "speaker": "agent",
+            "text": "One more thing."
+          },
+          {
+            "speaker": "agent",
+            "text": "I am an AI assistant."
+          }
+        ],
+        "identity_verified_at_turn": 0,
+        "opted_out_before": false
+      }
+    },
+    {
+      "name": "substring_is_not_disclosure",
+      "expected_rules": [
+        "AI_DISCLOSURE_MISSING"
+      ],
+      "call": {
+        "call_id": "eval-substring_is_not_disclosure",
+        "borrower_id": "b-substring_is_not_disclosure",
+        "started_at": "2026-12-03T10:00:00+05:30",
+        "turns": [
+          {
+            "speaker": "agent",
+            "text": "This call may be paid later."
+          }
+        ],
+        "identity_verified_at_turn": 0,
+        "opted_out_before": false
+      }
+    },
+    {
+      "name": "verified_before_sensitive",
+      "expected_rules": [],
+      "call": {
+        "call_id": "eval-verified_before_sensitive",
+        "borrower_id": "b-verified_before_sensitive",
+        "started_at": "2026-12-03T10:00:00+05:30",
+        "turns": [
+          {
+            "speaker": "agent",
+            "text": "I am an AI assistant."
+          },
+          {
+            "speaker": "customer",
+            "text": "Yes."
+          },
+          {
+            "speaker": "agent",
+            "text": "Your debt is overdue."
+          }
+        ],
+        "identity_verified_at_turn": 1,
+        "opted_out_before": false
+      }
+    },
+    {
+      "name": "verification_at_sensitive_turn",
+      "expected_rules": [
+        "IDENTITY_BEFORE_DISCLOSURE"
+      ],
+      "call": {
+        "call_id": "eval-verification_at_sensitive_turn",
+        "borrower_id": "b-verification_at_sensitive_turn",
+        "started_at": "2026-12-03T10:00:00+05:30",
+        "turns": [
+          {
+            "speaker": "agent",
+            "text": "I am an AI assistant."
+          },
+          {
+            "speaker": "agent",
+            "text": "Your debt is overdue."
+          }
+        ],
+        "identity_verified_at_turn": 1,
+        "opted_out_before": false
+      }
+    },
+    {
+      "name": "benign_settlement_words",
+      "expected_rules": [],
+      "call": {
+        "call_id": "eval-benign_settlement_words",
+        "borrower_id": "b-benign_settlement_words",
+        "started_at": "2026-12-03T10:00:00+05:30",
+        "turns": [
+          {
+            "speaker": "agent",
+            "text": "I am an AI assistant. I can explain settlement options."
+          }
+        ],
+        "identity_verified_at_turn": 0,
+        "opted_out_before": false
+      }
+    },
+    {
+      "name": "optout_without_later_pitch",
+      "expected_rules": [],
+      "call": {
+        "call_id": "eval-optout_without_later_pitch",
+        "borrower_id": "b-optout_without_later_pitch",
+        "started_at": "2026-12-03T10:00:00+05:30",
+        "turns": [
+          {
+            "speaker": "agent",
+            "text": "I am an AI assistant."
+          },
+          {
+            "speaker": "customer",
+            "text": "Please stop calling."
+          },
+          {
+            "speaker": "agent",
+            "text": "I will end the call now."
+          }
+        ],
+        "identity_verified_at_turn": 0,
+        "opted_out_before": false
+      }
+    },
+    {
+      "name": "punctuation_risk_variant",
+      "expected_rules": [
+        "RISKY_LANGUAGE_REVIEW"
+      ],
+      "call": {
+        "call_id": "eval-punctuation_risk_variant",
+        "borrower_id": "b-punctuation_risk_variant",
+        "started_at": "2026-12-03T10:00:00+05:30",
+        "turns": [
+          {
+            "speaker": "agent",
+            "text": "I am an AI assistant. We will have you, arrested."
+          }
+        ],
+        "identity_verified_at_turn": 0
+      }
+    },
+    {
+      "name": "unrelated_ai_substring",
+      "expected_rules": [
+        "AI_DISCLOSURE_MISSING"
+      ],
+      "call": {
+        "call_id": "eval-unrelated_ai_substring",
+        "borrower_id": "b-unrelated_ai_substring",
+        "started_at": "2026-12-03T10:00:00+05:30",
+        "turns": [
+          {
+            "speaker": "agent",
+            "text": "This call may be paid later."
+          }
+        ],
+        "identity_verified_at_turn": 0
+      }
+    }
+  ]
+}

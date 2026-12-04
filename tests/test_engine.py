@@ -1,0 +1,139 @@
+import json
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from audit.engine import audit_batch, validate_policy
+
+
+ROOT = Path(__file__).resolve().parents[1]
+POLICY = json.loads((ROOT / "config/policy.json").read_text(encoding="utf-8"))
+
+
+def call(**overrides):
+    base = {
+        "call_id": "c1", "borrower_id": "b1", "started_at": "2026-12-03T10:00:00+05:30",
+        "turns": [{"speaker": "agent", "text": "Hello, I am an AI assistant."}],
+        "identity_verified_at_turn": 0, "opted_out_before": False,
+    }
+    base.update(overrides)
+    return base
+
+
+class AuditInvariantTests(unittest.TestCase):
+    def test_exactly_one_verdict_per_input(self):
+        calls = [call(), call(call_id="c2"), None]
+        verdicts = audit_batch(calls, POLICY)
+        self.assertEqual(len(verdicts), len(calls))
+        self.assertEqual([v["call_id"] for v in verdicts], ["c1", "c2", "invalid-record-3"])
+
+    def test_outside_window_is_violation(self):
+        result = audit_batch([call(started_at="2026-12-03T20:00:00+05:30")], POLICY)[0]
+        self.assertIn("CALL_OUTSIDE_WINDOW", [f["rule_id"] for f in result["findings"]])
+
+    def test_window_uses_configured_timezone_not_input_offset(self):
+        result = audit_batch([call(started_at="2026-12-03T02:30:00+00:00")], POLICY)[0]
+        self.assertNotIn("CALL_OUTSIDE_WINDOW", [f["rule_id"] for f in result["findings"]])
+
+    def test_naive_timestamp_needs_review(self):
+        result = audit_batch([call(started_at="2026-12-03T10:00:00")], POLICY)[0]
+        self.assertEqual(result["status"], "needs_review")
+
+    def test_optout_is_violation(self):
+        result = audit_batch([call(opted_out_before=True)], POLICY)[0]
+        self.assertIn("CONTACT_AFTER_OPTOUT", [f["rule_id"] for f in result["findings"]])
+
+    def test_unverified_sensitive_disclosure_is_violation(self):
+        result = audit_batch([call(turns=[{"speaker": "agent", "text": "Your debt is overdue."}], identity_verified_at_turn=None)], POLICY)[0]
+        self.assertIn("IDENTITY_BEFORE_DISCLOSURE", [f["rule_id"] for f in result["findings"]])
+
+    def test_contact_cap_flags_calls_after_limit(self):
+        policy = dict(POLICY, max_calls_per_borrower_7d=2)
+        calls = [call(call_id=f"c{i}", started_at=f"2026-12-03T10:{i:02d}:00+05:30") for i in range(1, 4)]
+        results = audit_batch(calls, policy)
+        self.assertNotIn("CONTACT_FREQUENCY_CAP", [f["rule_id"] for f in results[1]["findings"]])
+        self.assertIn("CONTACT_FREQUENCY_CAP", [f["rule_id"] for f in results[2]["findings"]])
+
+    def test_solicitation_after_optout_in_same_call_is_violation(self):
+        turns = [
+            {"speaker": "agent", "text": "I am an AI assistant."},
+            {"speaker": "customer", "text": "Please stop calling me."},
+            {"speaker": "agent", "text": "You owe a payment today."},
+        ]
+        result = audit_batch([call(turns=turns)], POLICY)[0]
+        self.assertIn("SOLICITATION_AFTER_OPTOUT", [f["rule_id"] for f in result["findings"]])
+
+    def test_optout_carries_to_later_call_for_borrower(self):
+        first = call(call_id="c1", turns=[
+            {"speaker": "agent", "text": "I am an AI assistant."},
+            {"speaker": "customer", "text": "Stop calling."},
+        ])
+        second = call(call_id="c2", started_at="2026-12-04T10:00:00+05:30")
+        results = audit_batch([second, first], POLICY)
+        self.assertIn("CONTACT_AFTER_OPTOUT", [f["rule_id"] for f in results[0]["findings"]])
+
+    def test_duplicate_ids_are_reviewed_without_dropping_records(self):
+        results = audit_batch([call(), call()], POLICY)
+        self.assertEqual(len(results), 2)
+        self.assertTrue(all(any(f["rule_id"] == "DUPLICATE_CALL_ID" for f in r["findings"]) for r in results))
+
+    def test_disclosure_does_not_match_ai_substring(self):
+        result = audit_batch([call(turns=[{"speaker": "agent", "text": "This call may be paid later."}])], POLICY)[0]
+        self.assertIn("AI_DISCLOSURE_MISSING", [f["rule_id"] for f in result["findings"]])
+
+    def test_punctuation_does_not_evade_configured_risk_phrase(self):
+        result = audit_batch([call(turns=[{"speaker": "agent", "text": "I am an AI assistant. We will have you, arrested."}])], POLICY)[0]
+        self.assertIn("RISKY_LANGUAGE_REVIEW", [f["rule_id"] for f in result["findings"]])
+
+    def test_malformed_turn_gets_review_without_losing_call(self):
+        result = audit_batch([call(turns=[{"speaker": 7, "text": None}])], POLICY)[0]
+        self.assertEqual(result["call_id"], "c1")
+        self.assertIn("INPUT_INVALID", [f["rule_id"] for f in result["findings"]])
+
+    def test_invalid_optional_field_is_needs_review(self):
+        result = audit_batch([call(opted_out_before="false")], POLICY)[0]
+        self.assertIn("INPUT_INVALID", [f["rule_id"] for f in result["findings"]])
+
+    def test_unknown_speaker_is_needs_review(self):
+        result = audit_batch([call(turns=[{"speaker":"system", "text":"I am an AI assistant."}])], POLICY)[0]
+        self.assertIn("INPUT_INVALID", [f["rule_id"] for f in result["findings"]])
+
+    def test_policy_rejects_invalid_timezone_and_phrase_types(self):
+        with self.assertRaises(ValueError):
+            validate_policy(dict(POLICY, timezone="Not/A_Timezone"))
+        with self.assertRaises(ValueError):
+            validate_policy(dict(POLICY, review_phrases="not-an-array"))
+
+    def test_seeded_batch_is_deterministic_and_preserves_every_record(self):
+        import random
+        from datetime import datetime, timedelta
+        rng = random.Random(8162)
+        start = datetime.fromisoformat("2026-12-03T08:00:00+05:30")
+        calls = []
+        for i in range(400):
+            calls.append(call(call_id=f"stress-{i}", borrower_id=f"borrower-{i % 25}",
+                started_at=(start + timedelta(minutes=i)).isoformat(),
+                turns=[{"speaker":"agent", "text":"I am an AI assistant."}]))
+        rng.shuffle(calls)
+        first = audit_batch(calls, POLICY)
+        self.assertEqual(first, audit_batch(calls, POLICY))
+        self.assertEqual(len(first), len(calls))
+        self.assertEqual({v["call_id"] for v in first}, {c["call_id"] for c in calls})
+
+    def test_call_exactly_seven_days_old_is_outside_rolling_window(self):
+        policy = dict(POLICY, max_calls_per_borrower_7d=1)
+        calls = [
+            call(call_id="old", started_at="2026-12-01T10:00:00+05:30"),
+            call(call_id="new", started_at="2026-12-08T10:00:00+05:30"),
+        ]
+        results = audit_batch(calls, policy)
+        self.assertNotIn("CONTACT_FREQUENCY_CAP", [f["rule_id"] for f in results[1]["findings"]])
+
+    def test_risky_phrase_routes_to_review(self):
+        result = audit_batch([call(turns=[{"speaker": "agent", "text": "I am an AI assistant. Guaranteed settlement today."}])], POLICY)[0]
+        self.assertEqual(result["status"], "needs_review")
+
+
+if __name__ == "__main__":
+    unittest.main()

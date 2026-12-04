@@ -18,11 +18,11 @@ Ingest a batch of calls, validate each record, evaluate deterministic and batch-
 
 ## 3. User Interface Design
 
-Command-line JSON input and JSON Lines verdict output.
+Local browser dashboard for JSON batch entry/upload and evidence review, plus a CLI that emits JSON Lines verdicts.
 
 ## 4. System Architecture & Technical Approach
 
-Python standard library plus hash-pinned `tzdata`; versioned JSON schema, policy validation, rules, and CLI. Rules inspect local call time, opt-out state, turn ordering, and configured indicators of risky language. Deterministic checks remain separate from uncertain phrase review.
+Python standard library plus hash-pinned `tzdata`; versioned JSON schema, policy validation, deterministic rules, local HTTP UI, and CLI. Rules inspect local call time, opt-out state, turn ordering, and configured indicators of risky language. Deterministic checks remain separate from uncertain phrase review.
 
 ## 5. Invariants, Concurrency & Edge Conditions
 
@@ -30,7 +30,7 @@ Exactly one output verdict per input record; duplicate call IDs are flagged; mal
 
 ## 6. Empirical Benchmarks & Performance Metrics
 
-The automated suite reports 19 passing tests (Python 3.12.6). A 100,000-call in-process synthetic benchmark completed in 2.580758 s (38,748.31 calls/s) on Windows 11, 12th Gen Intel Core i5-1235U, 16 GiB RAM, Python 3.12.6; it excludes file I/O and model calls. On an 18-case hand-labeled synthetic fixture, all expected rule labels matched (rule-level precision/recall were 1.0 on 1-4 positive examples per rule). This tiny, template-driven fixture cannot establish generalization or production accuracy. Docker Desktop 4.101.0 / Engine 29.10.1 built the image and ran both sample calls successfully; a cached rebuild plus run took about 3.1 seconds. The first base-image download took about 5.5 minutes on this network, so cold-start time is network-dependent.
+The automated suite reports 19 passing tests (Python 3.12.6). A 100,000-call in-process synthetic benchmark completed in 2.580758 s (38,748.31 calls/s) on Windows 11, 12th Gen Intel Core i5-1235U, 16 GiB RAM, Python 3.12.6; it excludes file I/O and model calls. On an 18-case hand-labeled synthetic fixture, all expected rule labels matched (rule-level precision/recall were 1.0 on 1-4 positive examples per rule). This tiny, template-driven fixture cannot establish generalization or production accuracy. Docker Desktop 4.101.0 / Engine 29.10.1 built the image and ran both sample calls successfully; a cached rebuild plus run took about 3.1 seconds. The first base-image download took about 5.5 minutes on this network, so cold-start time is network-dependent. The local dashboard and audit API returned HTTP 200 and the expected two verdicts both on the host and in the container.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 

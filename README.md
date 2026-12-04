@@ -17,6 +17,24 @@ The command prints one JSON verdict per input call. The Docker build and sample 
 docker build -t yubi-voice-auditor . && docker run --rm yubi-voice-auditor
 ```
 
+## Dashboard
+
+Start the local UI from the project root:
+
+```sh
+python -m src.audit.server
+```
+
+Open `http://127.0.0.1:8000`. Load the included sample or upload a versioned JSON batch; the dashboard shows each verdict and expandable evidence. Press `Ctrl+C` in the terminal to stop the server. It binds to loopback by default and runs without external services.
+
+To run the dashboard in Docker after building the image:
+
+```sh
+docker run --rm -p 8000:8000 yubi-voice-auditor python -m src.audit.server --host 0.0.0.0
+```
+
+Then open `http://127.0.0.1:8000`.
+
 ## Contract
 
 Input is versioned JSON (`schema_version: 1`) with a `calls` array, described by `schemas/call-batch.schema.json`. Each call has `call_id`, `borrower_id`, an ISO-8601 `started_at` timestamp with offset, and ordered `turns` (`speaker`, `text`). Optional fields: `opted_out_before` and `identity_verified_at_turn` (zero-based turn index). Policy is configured in `config/policy.json`, including the IANA timezone used to evaluate call windows.

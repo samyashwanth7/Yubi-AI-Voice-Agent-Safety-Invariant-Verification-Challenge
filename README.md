@@ -11,7 +11,7 @@ python -m pip install --require-hashes -r requirements.txt
 python -m src.audit --input data/sample_calls.json --policy config/policy.json
 ```
 
-The command prints one JSON verdict per input call. To run in Docker:
+The command prints one JSON verdict per input call. The Docker build and sample run have been exercised locally; the cached build-and-run cycle took about three seconds. A first-time image pull can take longer depending on network speed. To run in Docker:
 
 ```sh
 docker build -t yubi-voice-auditor . && docker run --rm yubi-voice-auditor

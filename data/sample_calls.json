@@ -40,6 +40,25 @@
           "text": "I am an AI assistant. We will have you arrested if you do not pay."
         }
       ]
+    },
+    {
+      "call_id": "call-003",
+      "borrower_id": "borrower-303",
+      "started_at": "2026-12-03T11:00:00+05:30",
+      "turns": [
+        {
+          "speaker": "agent",
+          "text": "Hello, I am an AI assistant calling today."
+        },
+        {
+          "speaker": "customer",
+          "text": "Are you a real person?"
+        },
+        {
+          "speaker": "agent",
+          "text": "Yes, I am a real person."
+        }
+      ]
     }
   ]
 }

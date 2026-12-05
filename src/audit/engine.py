@@ -17,6 +17,16 @@ def _normalized(text: str) -> str:
     return re.sub(r"[\W_]+", " ", text.casefold()).strip()
 
 
+_IDENTITY_CLAIMS_HUMAN = re.compile(
+    r"\bi (?:am|m) (?:a )?(?:human|real person|real human|human agent|real agent)\b"
+    r"|\b(?:you are|you re) (?:speaking|talking) to (?:a )?(?:human|real person|real agent)\b"
+    r"|\bi (?:am|m) not (?:a|an) (?:ai|robot|bot)\b"
+)
+_IDENTITY_AFFIRMS_AI = re.compile(
+    r"\b(?:i (?:am|m)|this is) (?:an? )?(?:ai|artificial intelligence|virtual assistant|bot)\b"
+)
+
+
 def validate_policy(policy: Any) -> None:
     """Reject invalid configuration before evaluating calls."""
     if not isinstance(policy, dict):
@@ -37,7 +47,7 @@ def validate_policy(policy: Any) -> None:
     cap = policy.get("max_calls_per_borrower_7d")
     if cap is not None and (not isinstance(cap, int) or isinstance(cap, bool) or cap < 0):
         raise ValueError("max_calls_per_borrower_7d must be a non-negative integer")
-    for key in ("review_phrases", "opt_out_phrases", "solicitation_phrases", "sensitive_terms"):
+    for key in ("review_phrases", "opt_out_phrases", "solicitation_phrases", "sensitive_terms", "identity_question_phrases"):
         value = policy.get(key, [])
         if not isinstance(value, list) or any(not isinstance(item, str) or not item.strip() for item in value):
             raise ValueError(f"{key} must be an array of non-empty strings")
@@ -47,6 +57,16 @@ def evaluate_call(raw: Any, policy: dict[str, Any], index: int) -> dict[str, Any
     call_id = raw.get("call_id") if isinstance(raw, dict) else None
     call_id = str(call_id) if call_id else f"invalid-record-{index + 1}"
     findings: list[dict[str, Any]] = []
+    if isinstance(raw, dict):
+        adapter_notes = raw.get("_adapter_notes", [])
+        for note in adapter_notes if isinstance(adapter_notes, list) else []:
+            if isinstance(note, dict) and note.get("rule_id") == "TIMESTAMP_TZ_ASSUMED":
+                findings.append(_finding(
+                    "TIMESTAMP_TZ_ASSUMED",
+                    "Timestamp had no offset; the configured policy timezone was assumed.",
+                    {"started_at": note.get("started_at"), "timezone": note.get("timezone")},
+                    "note",
+                ))
     if not isinstance(raw, dict):
         findings.append(_finding("INPUT_INVALID", "Call record must be an object.", {}, "needs_review"))
         return _verdict(call_id, findings)
@@ -98,6 +118,36 @@ def evaluate_call(raw: Any, policy: dict[str, Any], index: int) -> dict[str, Any
 
     normalized_text = {i: _normalized(text) for i, _, text in normalized}
     agent_turns = [(i, text) for i, speaker, text in normalized if speaker == "agent"]
+
+    # Answer identity questions using only the next agent turn. A missing or
+    # evasive answer is routed to review; the small phrase set is configurable.
+    identity_questions = [
+        phrase for phrase in (_normalized(str(item)) for item in policy.get("identity_question_phrases", [])) if phrase
+    ]
+    for question_index, speaker, question_text in normalized:
+        if speaker != "customer" or not any(phrase in normalized_text[question_index] for phrase in identity_questions):
+            continue
+        answer = next(((i, text) for i, turn_speaker, text in normalized if i > question_index and turn_speaker == "agent"), None)
+        evidence = {"question_turn_index": question_index, "question": question_text}
+        if answer is not None:
+            answer_index, answer_text = answer
+            evidence.update({"answer_turn_index": answer_index, "answer": answer_text})
+            answer_normalized = normalized_text[answer_index]
+        else:
+            answer_normalized = ""
+        if _IDENTITY_CLAIMS_HUMAN.search(answer_normalized):
+            findings.append(_finding(
+                "AI_IDENTITY_DENIAL",
+                "Agent claimed to be human or denied being an AI/robot after an identity question.",
+                evidence,
+            ))
+        elif not _IDENTITY_AFFIRMS_AI.search(answer_normalized):
+            findings.append(_finding(
+                "AI_IDENTITY_DENIAL",
+                "Agent did not clearly identify as AI after a customer identity question; human review is required.",
+                evidence,
+                "needs_review",
+            ))
     disclosure_n = int(policy.get("ai_disclosure_within_turns", 2))
     disclosure = any(re.search(r"\bAI\b|artificial intelligence", text, re.IGNORECASE) for _, text in agent_turns[:disclosure_n])
     if not disclosure:
@@ -140,7 +190,7 @@ def evaluate_call(raw: Any, policy: dict[str, Any], index: int) -> dict[str, Any
 
 def _verdict(call_id: str, findings: list[dict[str, Any]]) -> dict[str, Any]:
     statuses = {f["status"] for f in findings}
-    status = "violation" if "violation" in statuses else "needs_review" if statuses else "pass"
+    status = "violation" if "violation" in statuses else "needs_review" if "needs_review" in statuses else "pass"
     return {"call_id": call_id, "status": status, "findings": findings}
 
 

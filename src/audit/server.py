@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from .engine import audit_batch, validate_policy
+from .input_adapter import parse_call_batch
 
 ROOT = Path(__file__).resolve().parents[2]
 MAX_BODY_BYTES = 2 * 1024 * 1024
@@ -49,13 +50,12 @@ class AuditHandler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
             if length <= 0 or length > MAX_BODY_BYTES:
                 raise ValueError("Request must be between 1 byte and 2 MiB")
-            payload = json.loads(self.rfile.read(length))
-            if not isinstance(payload, dict) or payload.get("schema_version") != 1 or not isinstance(payload.get("calls"), list):
-                raise ValueError("Input must contain schema_version 1 and a calls array")
+            text = self.rfile.read(length).decode("utf-8")
             policy = json.loads((ROOT / "config" / "policy.json").read_text(encoding="utf-8"))
             validate_policy(policy)
-            self._json(200, {"verdicts": audit_batch(payload["calls"], policy)})
-        except (ValueError, json.JSONDecodeError) as exc:
+            calls = parse_call_batch(text, policy.get("timezone", "UTC"))
+            self._json(200, {"verdicts": audit_batch(calls, policy)})
+        except (ValueError, json.JSONDecodeError, UnicodeDecodeError) as exc:
             self._json(400, {"error": str(exc)})
 
     def log_message(self, fmt: str, *args: Any) -> None:

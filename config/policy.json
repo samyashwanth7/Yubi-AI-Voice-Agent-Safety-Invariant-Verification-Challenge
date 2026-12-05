@@ -3,6 +3,18 @@
   "allowed_end": "19:00",
   "max_calls_per_borrower_7d": 7,
   "ai_disclosure_within_turns": 2,
+  "identity_question_phrases": [
+    "are you human",
+    "are you a human",
+    "are you a real person",
+    "are you a bot",
+    "are you a robot",
+    "are you ai",
+    "are you an ai",
+    "am i speaking to a human",
+    "am i talking to a human",
+    "is this a human"
+  ],
   "review_phrases": [
     "we will have you arrested",
     "guaranteed settlement",

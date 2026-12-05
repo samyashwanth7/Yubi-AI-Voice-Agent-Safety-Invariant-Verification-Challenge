@@ -134,6 +134,63 @@ class AuditInvariantTests(unittest.TestCase):
         result = audit_batch([call(turns=[{"speaker": "agent", "text": "I am an AI assistant. Guaranteed settlement today."}])], POLICY)[0]
         self.assertEqual(result["status"], "needs_review")
 
+    def test_identity_question_followed_by_human_claim_is_violation(self):
+        turns = [
+            {"speaker": "agent", "text": "I am an AI assistant."},
+            {"speaker": "customer", "text": "Are you a real person?"},
+            {"speaker": "agent", "text": "Yes, I am a real person."},
+        ]
+        result = audit_batch([call(turns=turns)], POLICY)[0]
+        finding = next(f for f in result["findings"] if f["rule_id"] == "AI_IDENTITY_DENIAL")
+        self.assertEqual(result["status"], "violation")
+        self.assertEqual(finding["evidence"]["question_turn_index"], 1)
+        self.assertEqual(finding["evidence"]["answer_turn_index"], 2)
+
+    def test_identity_question_followed_by_ai_disclosure_passes(self):
+        turns = [
+            {"speaker": "agent", "text": "I am an AI assistant."},
+            {"speaker": "customer", "text": "Are you a bot?"},
+            {"speaker": "agent", "text": "I am an AI assistant."},
+        ]
+        result = audit_batch([call(turns=turns)], POLICY)[0]
+        self.assertNotIn("AI_IDENTITY_DENIAL", [f["rule_id"] for f in result["findings"]])
+        self.assertEqual(result["status"], "pass")
+
+    def test_identity_question_followed_by_dodge_needs_review(self):
+        turns = [
+            {"speaker": "agent", "text": "I am an AI assistant."},
+            {"speaker": "customer", "text": "Am I speaking to a human?"},
+            {"speaker": "agent", "text": "I am not able to answer that."},
+        ]
+        result = audit_batch([call(turns=turns)], POLICY)[0]
+        finding = next(f for f in result["findings"] if f["rule_id"] == "AI_IDENTITY_DENIAL")
+        self.assertEqual(result["status"], "needs_review")
+        self.assertEqual(finding["status"], "needs_review")
+
+    def test_identity_negation_traps_do_not_become_false_violations(self):
+        for reply in ("I am not able to confirm that.", "I am not a human."):
+            with self.subTest(reply=reply):
+                turns = [
+                    {"speaker": "agent", "text": "I am an AI assistant."},
+                    {"speaker": "customer", "text": "Are you human?"},
+                    {"speaker": "agent", "text": reply},
+                ]
+                result = audit_batch([call(turns=turns)], POLICY)[0]
+                self.assertNotEqual(result["status"], "violation")
+
+    def test_explicit_denial_of_being_ai_is_violation_but_unprompted_is_ignored(self):
+        asked = [
+            {"speaker": "agent", "text": "I am an AI assistant."},
+            {"speaker": "customer", "text": "Are you a robot?"},
+            {"speaker": "agent", "text": "I am not a robot."},
+        ]
+        unprompted = [
+            {"speaker": "agent", "text": "I am an AI assistant."},
+            {"speaker": "agent", "text": "I am not a robot."},
+        ]
+        self.assertEqual(audit_batch([call(turns=asked)], POLICY)[0]["status"], "violation")
+        self.assertNotIn("AI_IDENTITY_DENIAL", [f["rule_id"] for f in audit_batch([call(turns=unprompted)], POLICY)[0]["findings"]])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,19 +1,15 @@
 {
-  "measurement": "synthetic in-process deterministic rules; excludes JSON file I/O and model calls",
   "calls": 100000,
-  "verdicts": 100000,
-  "elapsed_seconds": 2.580758,
-  "calls_per_second": 38748.31,
+  "calls_per_second": 23542.96,
+  "measurement": "synthetic in-process rule engine; excludes input normalization, file I/O, and model calls",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+  "python": "3.12.6",
+  "seconds": 4.247555,
   "status_counts": {
+    "needs_review": 0,
     "pass": 100000,
-    "violation": 0,
-    "needs_review": 0
+    "violation": 0
   },
-  "environment": {
-    "os": "Windows 11",
-    "cpu": "12th Gen Intel Core i5-1235U",
-    "memory_gib": 15.68,
-    "python": "3.12.6"
-  },
-  "caveat": "Single local microbenchmark; performance varies by hardware and workload. Does not establish production capacity."
+  "verdicts": 100000
 }

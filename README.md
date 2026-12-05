@@ -37,7 +37,7 @@ Then open `http://127.0.0.1:8000`.
 
 ## Contract
 
-Input is versioned JSON (`schema_version: 1`) with a `calls` array, described by `schemas/call-batch.schema.json`. Each call has `call_id`, `borrower_id`, an ISO-8601 `started_at` timestamp with offset, and ordered `turns` (`speaker`, `text`). Optional fields: `opted_out_before` and `identity_verified_at_turn` (zero-based turn index). Policy is configured in `config/policy.json`, including the IANA timezone used to evaluate call windows.
+The canonical input is versioned JSON (`schema_version: 1`) with a `calls` array, described by `schemas/call-batch.schema.json`. The CLI and dashboard also accept a top-level call array or JSONL. The adapter accepts `turns`/`transcript`/`messages`/`utterances`, `text`/`content`/`utterance`, `started_at`/`start_time`/`timestamp`, and common call and borrower ID aliases. It maps agent/assistant/bot/AI roles to `agent` and customer/user/caller/borrower roles to `customer`; unknown roles receive `needs_review`. Numeric timestamps are interpreted as Unix seconds, with contemporary millisecond epochs also recognized. A timestamp without an offset is interpreted in the configured policy timezone and receives a `TIMESTAMP_TZ_ASSUMED` note; malformed timestamps receive `needs_review`. Unknown extra fields are ignored. Optional fields: `opted_out_before` and `identity_verified_at_turn` (zero-based turn index). Policy is configured in `config/policy.json`, including the IANA timezone used to evaluate call windows. The JSON Schema describes the canonical versioned shape; adapter aliases are normalized before evaluation.
 
 Verdict statuses are `pass`, `violation`, or `needs_review`. Each finding includes a stable rule ID and evidence. Deterministic rules do not rely on an LLM. This prototype flags configured risky phrases for human review; it does not claim semantic coverage. It detects configured customer opt-out phrases, checks for later configured solicitation language in the same call, and carries opt-out state across chronologically ordered calls for the same borrower in the batch. A configured rolling seven-day contact cap is evaluated against records in the current batch only. Supply sufficient prior call history in the batch; absent history cannot be inferred.
 
@@ -64,6 +64,7 @@ flowchart LR
 | `SOLICITATION_AFTER_OPTOUT` | Detect configured solicitation phrases after an opt-out turn | Violation |
 | `IDENTITY_BEFORE_DISCLOSURE` | Detect configured sensitive terms before recorded identity verification | Violation |
 | `AI_DISCLOSURE_MISSING` | Check the first configured number of agent turns | Violation |
+| `AI_IDENTITY_DENIAL` | After a configured customer question about whether the agent is human, detect a human claim or denial of being AI; evasive answers go to review | Violation or needs review |
 | `RISKY_LANGUAGE_REVIEW` | Route configured phrase matches to a human reviewer | Needs review |
 | `DUPLICATE_CALL_ID`, `INPUT_INVALID` | Preserve records and identify ambiguous or malformed input | Needs review |
 
@@ -75,7 +76,7 @@ A violation takes precedence in the overall status when a call has multiple find
 - Synthetic examples are not evidence of production accuracy or legal compliance.
 - This version handles a batch, not streaming ingestion, persistence, authentication, or a production LLM judge.
 - Contact frequency is only as complete as the call history supplied in that batch; production use needs a trusted history store and idempotent ingestion.
-- Timestamps must include an offset. Policy windows use the configured IANA timezone (`Asia/Kolkata` in the sample policy), independent of the timestamp's supplied offset. The pinned `tzdata` package supplies timezone rules consistently when the host has no IANA database.
+- Offset-free timestamps are assumed to use the configured IANA timezone (`Asia/Kolkata` in the sample policy) and receive an explicit note. Offset-aware timestamps are converted to that zone for policy checks. The pinned `tzdata` package supplies timezone rules consistently when the host has no IANA database.
 
 ## Development
 

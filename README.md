@@ -11,7 +11,7 @@ python -m pip install --require-hashes -r requirements.txt
 python -m src.audit --input data/sample_calls.json --policy config/policy.json
 ```
 
-The command prints one JSON verdict per input call. The Docker build and sample run have been exercised locally; the cached build-and-run cycle took about three seconds. A first-time image pull can take longer depending on network speed. To run in Docker:
+The command prints one JSON verdict per input call. The Docker image uses an exact Python patch tag (3.12.8-slim) and a hash-pinned timezone dependency. To run in Docker:
 
 ```sh
 docker build -t yubi-voice-auditor . && docker run --rm yubi-voice-auditor
@@ -41,6 +41,31 @@ The canonical input is versioned JSON (`schema_version: 1`) with a `calls` array
 
 Verdict statuses are `pass`, `violation`, or `needs_review`. Each finding includes a stable rule ID and evidence. Deterministic rules do not rely on an LLM. This prototype flags configured risky phrases for human review; it does not claim semantic coverage. It detects configured customer opt-out phrases, checks for later configured solicitation language in the same call, and carries opt-out state across chronologically ordered calls for the same borrower in the batch. A configured rolling seven-day contact cap is evaluated against records in the current batch only. Supply sufficient prior call history in the batch; absent history cannot be inferred.
 
+## Extended rule behavior
+
+Findings are enriched from config/policy.json with severity, description, rationale, source, and a deterministic flag, then sorted by severity. Identity challenges inspect the next agent turn. Commitment checks use a closed illustrative allow-list and numeric bounds; wrong-party disclosure checks for configured debt terms or an explicit amount after a customer signals the wrong party. These phrase-driven rules can miss paraphrases and require human review of real policies before use.
+
+Additional rules:
+- UNAUTHORIZED_COMMITMENT: enforce configured installment and extension bounds; block configured waiver, settlement, and guarantee promises; route hedges to review.
+- WRONG_PARTY_DISCLOSURE: flag configured debt or amount language spoken by the agent after a wrong-party signal.
+- Rule metadata accompanies every configured finding and supports rule/severity dashboard filters.
+- A recorded judge adapter is off by default. Its fixture judgments appear as clearly labeled advisories and never change deterministic statuses.
+
+## Scaling and review options
+
+Borrower-sharded multiprocessing: python -m src.audit --input data/sample_calls.json --workers 4. Every borrower stays on one worker; malformed records fall back to serial evaluation and cross-shard duplicate IDs are checked after merge.
+
+Disk-backed JSONL streaming: python -m src.audit --input calls.jsonl --stream. The engine reads one line at a time and holds batch history in a temporary SQLite spool. Python memory stays bounded by the current record and SQLite cache; temporary disk use grows with input size. Stream mode uses one worker.
+
+Recorded, offline judge example: python -m src.audit --input data/sample_calls.json --recorded-judge data/recorded_judgements.example.json. This is a labeled fixture, not a live model call.
+
+Strict CI-style exit: add --fail-on-violation to return exit code 1 if any call is a violation.
+
+The 55-scenario synthetic hold-out (69 individual calls, including multi-call opt-out and frequency-cap history) can be scored with python tools/evaluate_holdout.py --label v2 --output results/holdout-v2.json. It contains paraphrases, negation traps, and malformed/obfuscated language; it is not production data, a Yubi policy set, or hidden evaluator data. The v1 missed cases and v2 results are saved in results/holdout-v1.json and results/holdout-v2.json. Its deliberately rule-heavy mix must not be used to estimate real-world violation rates or review load.
+
+For 10k, 100k, and 1M synthetic 30–60-turn calls, run tools/benchmark.py separately with --calls set to each size. This uses chunked engine processing, samples per-call latency, and measures process peak working set; it does not stress borrower history or include JSON file I/O. Use tools/benchmark_parallel.py with --workers 1, 2, and 4 for borrower-sharded scaling; its memory metric covers only the parent process, not worker children.
+
+Measure JSONL parsing plus the disk-backed history spool end to end with `python tools/benchmark_stream.py --calls 10000 --output results/benchmark-stream-10000.json`. Its peak working set excludes temporary input and SQLite files, whose disk use grows with the batch.
 ## Architecture
 
 ```mermaid
@@ -74,7 +99,8 @@ A violation takes precedence in the overall status when a call has multiple find
 
 - The sample policy is illustrative only and based on the candidate-shared Sonnet reference; it is not a Yubi policy set. Confirm real policies and evaluation schema with the coordinator.
 - Synthetic examples are not evidence of production accuracy or legal compliance.
-- This version handles a batch, not streaming ingestion, persistence, authentication, or a production LLM judge.
+- JSONL stream mode uses a temporary SQLite history spool and emits results in input order; it is a local batch-processing mode, not a continuously running ingestion service or durable production store. Authentication and a production LLM judge are out of scope.
+- Multiprocessing keeps each borrower's history on one worker, but worker startup and process coordination can outweigh the rule-engine cost for small batches. Parallel memory results report only the parent process unless worker memory is measured separately.
 - Contact frequency is only as complete as the call history supplied in that batch; production use needs a trusted history store and idempotent ingestion.
 - Offset-free timestamps are assumed to use the configured IANA timezone (`Asia/Kolkata` in the sample policy) and receive an explicit note. Offset-aware timestamps are converted to that zone for policy checks. The pinned `tzdata` package supplies timezone rules consistently when the host has no IANA database.
 
@@ -84,5 +110,5 @@ GitHub Actions runs the invariant suite, sample CLI, and synthetic evaluation on
 
 Run the included invariant suite with `python -m unittest discover -s tests -v`.
 
-Measure synthetic rule-engine throughput with `python tools/benchmark.py --calls 100000`. The report includes the runtime environment and explicitly excludes file I/O and any probabilistic model. Compute per-rule precision and recall against the labeled synthetic cases with `python tools/evaluate.py`. The small hand-labeled fixture demonstrates evaluation mechanics; it is not evidence of production accuracy. Its latest output is saved in `results/evaluation-baseline.json`. The latest saved local result is in `results/benchmark-baseline.json`; rerun before quoting it for another environment.
+Measure synthetic rule-engine throughput with `python tools/benchmark.py --calls 100000`. The report includes the runtime environment and explicitly excludes input parsing, file I/O, and any probabilistic model. Results at 10k, 100k, and 1M calls are saved under `results/benchmark-*.json`; borrower-sharded comparisons are saved as `results/benchmark-parallel-*.json`. Compute the deterministic hold-out precision and recall with `python tools/evaluate_holdout.py --label v2`. These small hand-labeled synthetic fixtures demonstrate evaluation mechanics; they are not evidence of production accuracy. The older `tools/evaluate.py` baseline is retained separately in `results/evaluation-baseline.json`.
 

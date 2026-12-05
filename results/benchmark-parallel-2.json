@@ -1,0 +1,12 @@
+{
+  "calls": 10000,
+  "calls_per_second": 2754.91,
+  "elapsed_seconds": 3.629882,
+  "measurement": "Single borrower-sharded batch with 30\u201360-turn shared synthetic transcripts; peak memory excludes child worker processes. Each borrower's history remains on one worker.",
+  "peak_parent_working_set_bytes": 36040704,
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+  "python": "3.12.6",
+  "verdicts": 10000,
+  "workers": 2
+}

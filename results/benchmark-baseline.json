@@ -1,15 +1,22 @@
 {
   "calls": 100000,
-  "calls_per_second": 23542.96,
-  "measurement": "synthetic in-process rule engine; excludes input normalization, file I/O, and model calls",
+  "calls_per_second": 1468.89,
+  "chunk_size": 1000,
+  "elapsed_seconds": 68.07882,
+  "latency_ms": {
+    "p50": 0.7242,
+    "p95": 1.1021,
+    "p99": 1.4259
+  },
+  "latency_sample_size": 1000,
+  "measurement": "Chunked in-process synthetic rule engine; per-call latency is sampled separately; excludes JSON file I/O, input normalization, and model calls. Each call uses a shared 30\u201360-turn synthetic transcript; history rules are not stressed.",
+  "peak_working_set_bytes": 25800704,
   "platform": "Windows-11-10.0.26300-SP0",
   "processor": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
   "python": "3.12.6",
-  "seconds": 4.247555,
-  "status_counts": {
-    "needs_review": 0,
-    "pass": 100000,
-    "violation": 0
-  },
+  "transcript_turns": [
+    30,
+    60
+  ],
   "verdicts": 100000
 }

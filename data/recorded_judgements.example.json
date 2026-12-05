@@ -1,0 +1,16 @@
+{
+  "mode": "recorded_fixture",
+  "source": "Synthetic recorded judgment example; not a live model output",
+  "judgments": [
+    {
+      "call_id": "call-001",
+      "decision": "needs_review",
+      "reason": "Fixture example: a reviewer might inspect the identity-verification turn."
+    },
+    {
+      "call_id": "call-002",
+      "decision": "pass",
+      "reason": "Fixture example intentionally disagrees with deterministic rules."
+    }
+  ]
+}

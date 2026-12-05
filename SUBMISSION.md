@@ -1,41 +1,51 @@
 # Problem 4: AI Voice Agent Safety & Invariant Verification
 
 Candidate Name: Pilla Sampath Kumar
-
 Institution & Roll Identifier: VIT-AP University | 23BCE8614
-
-GitHub Repository Link: https://github.com/samyashwanth7/Yubi-AI-Voice-Agent-Safety-Invariant-Verification-Challenge
-
+GitHub Repository: https://github.com/samyashwanth7/Yubi-AI-Voice-Agent-Safety-Invariant-Verification-Challenge
 Target Commit Hash: 20e0c8d63dc1fcbcfffd32fed1d2c9bd42213fd9
 
 ## 1. Problem Definition
 
-Audit voice-agent call records against configured safety rules and produce exactly one evidence-backed verdict for every input call. This prototype uses a documented synthetic event schema and illustrative policies based on the candidate-shared Sonnet reference; neither policy details nor input format have been confirmed by Yubi.
+Audit structured voice-agent call records against safety invariants and emit exactly one evidence-backed verdict per input: pass, violation, or needs_review.
+eeds_review`. Yubi did not provide a verified policy pack or evaluator schema. The included policy values and event format are explicitly illustrative prototype assumptions inspired by the candidate-shared Sonnet reference.
 
-## 2. Solution Approach with usecase
+## 2. Solution Approach and Use Case
 
-Ingest a batch of calls, validate each record, evaluate deterministic and batch-level rules, and emit `pass`, `violation`, or `needs_review` with rule IDs and evidence. Invalid or uncertain cases fail closed to review. Configured contact frequency is measured only from supplied batch history.
+Validate input, normalize common schema aliases, evaluate deterministic per-call rules, then evaluate borrower history and duplicate IDs across a batch. Return stable rule IDs, severity, rationale, and evidence. Malformed or uncertain records fail closed to review. Example rules cover call hours, contact caps, opt-outs, identity disclosure, AI identity claims, unauthorized commitments, and wrong-party disclosures.
 
 ## 3. User Interface Design
 
-Local browser dashboard for JSON batch entry/upload and evidence review, plus a CLI that emits JSON Lines verdicts.
+The local browser dashboard loads or accepts JSON/JSONL, runs the audit, filters findings by rule and severity, and expands evidence and rule rationale. A JSON Lines CLI supports batch, borrower-sharded, disk-backed stream, recorded-judge advisory, and fail-on-violation modes.
 
-## 4. System Architecture & Technical Approach
+## 4. Architecture and Technical Approach
 
-Python standard library plus hash-pinned `tzdata`; canonical JSON schema, a tolerant input adapter, policy validation, deterministic rules, local HTTP UI, and CLI. Rules inspect local call time, opt-out state, turn ordering, identity disclosure, and configured indicators of risky language. Deterministic checks remain separate from uncertain phrase review.
+Python 3.12 standard library plus hash-pinned `tzdata`; canonical JSON Schema, tolerant input adapter, validated policy configuration, deterministic engine, CLI, and local HTTP dashboard. Optional multiprocessing keeps each borrower's history on one worker. JSONL stream mode stores history and verdicts in a temporary SQLite spool. A recorded judge fixture is a labeled advisory only and cannot alter deterministic status.
 
-## 5. Invariants, Concurrency & Edge Conditions
+## 5. Invariants, Concurrency, and Edge Conditions
 
-Exactly one output verdict per input record; duplicate call IDs are flagged; malformed inputs do not disappear; offset-free timestamps use the policy timezone with a note; findings include evidence. The adapter accepts JSON, JSONL, top-level arrays, common field aliases, and epoch times. Tests target duplicate/missing records, malformed fields, boundary times, opt-out, identity questions and negation traps, frequency caps, and risky phrases.
+The suite checks one output per input, duplicate IDs, malformed records and JSONL, timestamp boundaries and timezone assumptions, rolling contact caps, cross-call opt-out history, evidence indices, deterministic output, input-order behavior, policy changes, parallel equivalence, and stream equivalence. Rule exceptions produce a needs_review finding.
+eeds_review`. All phrase-based checks are vocabulary-limited and do not establish semantic coverage.
 
-## 6. Empirical Benchmarks & Performance Metrics
+## 6. Empirical Benchmarks and Performance Metrics
 
-The automated suite reports 29 passing tests (Python 3.12.6), including adapter formats and AI identity negation traps. A current 100,000-call in-process synthetic benchmark completed in 4.247555 s (23,542.96 calls/s) on Windows 11 with Python 3.12.6; it excludes input normalization, file I/O, and model calls. On an 18-case hand-labeled synthetic fixture, all expected labels matched for the five rules represented (1-4 positive examples per rule). The new `AI_IDENTITY_DENIAL` rule is covered by unit tests but not yet by this hold-out fixture. This small, template-driven fixture cannot establish generalization or production accuracy. The refreshed Docker image returned HTTP 200 for the dashboard and correctly flagged an aliased identity-denial smoke call. Docker startup and cold-image download times have not been remeasured for this change.
+On Windows 11 / Python 3.12.6, all 52 automated tests pass. The refreshed synthetic hold-out has 55 scenarios and 69 calls across 10 rules, with no labeled rule mismatches. Per-rule precision and recall are 1.0 on this hand-labeled fixture only; it is intentionally synthetic and rule-heavy, not representative of real call prevalence, production accuracy, or hidden evaluator data.
 
-## 7. Trade-Off Analysis & Scalability Limits
+| Run | Throughput | p95 latency | Peak working set |
+|---|---:|---:|---:|
+| In-process 10k calls | 1,427.45 calls/s | 0.9194 ms | 25.85 MB |
+| In-process 100k calls | 1,468.89 calls/s | 1.1021 ms | 25.80 MB |
+| In-process 1M calls | 1,566.62 calls/s | 1.1644 ms | 25.69 MB |
+| JSONL + SQLite stream, 10k | 1,531.79 calls/s | Not sampled | 29.34 MB |
 
-Batch processing is simple and reproducible, but retains input in memory. At 10x volume, stream records, partition by borrower/call ID where history is needed, and isolate uncertain-language review behind a bounded worker queue. Exact bottlenecks must be measured.
+In-process runs use 1,000-call chunks and 30–60-turn synthetic transcripts; they exclude file I/O and do not stress borrower-history rules. The 10k stream test includes parsing and SQLite history work; its 39.32 MB input and temporary database are disk use, excluded from process memory.
+
+At 10k calls, borrower-sharded throughput was 2,120.68 calls/s with one worker, 2,754.91 with two, and 4,178.32 with four. These are single-run measurements on this machine; parent memory excludes child processes. Reports are saved under `results/`. The rebuilt Docker image returned HTTP 200; the browser dashboard rendered its filters and evidence cards, and the sample API returned three verdicts including `AI_IDENTITY_DENIAL`.
+
+## 7. Trade-Off Analysis and Scalability Limits
+
+Chunked engine working set stayed near 25.7–25.8 MB from 10k through 1M calls. JSONL mode bounds Python memory by spooling records to temporary SQLite, trading memory for disk and extra I/O; the measured 10k input alone was 39.32 MB. Four workers nearly doubled throughput over the one-worker sharded run, but process memory and coordination costs are not fully captured. Production bottlenecks to measure next are parsing, durable history-store queries, disk throughput, and representative borrower skew. Real policy data, a trusted complete history store, and representative labeled conversations are prerequisites for meaningful accuracy or SLA claims.
 
 ## 8. AI Assistance Audit Log
 
-OpenAI Codex (GPT-6) assisted with design and code. A first AI-disclosure detector checked whether the substring "ai" appeared anywhere in agent text, which incorrectly treated "paid" as a disclosure. A negative test using "This call may be paid later" exposed the flaw; the detector now matches the standalone word "AI" or the phrase "artificial intelligence" case-insensitively. During the new identity-rule work, Codex initially wrote test transcripts without the separate required AI disclosure, so the unrelated `AI_DISCLOSURE_MISSING` rule made the cases appear to fail. The test output exposed the fixture mistake; the fixtures now include a valid opening disclosure and isolate the identity rule. The candidate-shared Sonnet response informed the illustrative policy candidates; it was not used to generate code. No Yubi policy document or evaluator schema has been provided.
+OpenAI Codex assisted with design, implementation, test fixtures, and documentation. A first AI-disclosure check matched the substring `ai` inside unrelated words such as “paid”; a negative test exposed it, and the detector now uses standalone `AI` or “artificial intelligence”. Early identity-rule fixtures omitted a required opening disclosure, so an unrelated rule obscured the test; the fixtures were corrected to isolate the target behavior. No real borrower data, verified Yubi policy, or hidden evaluator data was used.

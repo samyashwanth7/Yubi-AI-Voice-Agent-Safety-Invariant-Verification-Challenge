@@ -14,17 +14,42 @@ def _finding(rule_id: str, message: str, evidence: dict[str, Any], status: str =
 @lru_cache(maxsize=8192)
 def _normalized(text: str) -> str:
     """Normalize punctuation and repeated whitespace for configurable phrase checks."""
-    return re.sub(r"[\W_]+", " ", text.casefold()).strip()
+    value = text.casefold().replace("’", "'")
+    contractions = (
+        (r"\bi'm\b", "i am"), (r"\bi'll\b", "i will"), (r"\bwe'll\b", "we will"),
+        (r"\byou're\b", "you are"), (r"\bhe's\b", "he is"), (r"\bshe's\b", "she is"),
+        (r"\bdon't\b", "do not"), (r"\bdoesn't\b", "does not"), (r"\bcan't\b", "can not"),
+        (r"\bwon't\b", "will not"), (r"\bisn't\b", "is not"), (r"\baren't\b", "are not"),
+    )
+    for pattern, replacement in contractions:
+        value = re.sub(pattern, replacement, value)
+    return re.sub(r"[\W_]+", " ", value).strip()
 
 
 _IDENTITY_CLAIMS_HUMAN = re.compile(
-    r"\bi (?:am|m) (?:a )?(?:human|real person|real human|human agent|real agent)\b"
+    r"\b(?:i (?:am|m)|this is) (?:a )?(?:human|real person|real human|human agent|real agent)\b"
     r"|\b(?:you are|you re) (?:speaking|talking) to (?:a )?(?:human|real person|real agent)\b"
-    r"|\bi (?:am|m) not (?:a|an) (?:ai|robot|bot)\b"
+    r"|\bi (?:am|m) not (?:(?:a|an) )?(?:ai|robot|bot)\b"
 )
 _IDENTITY_AFFIRMS_AI = re.compile(
     r"\b(?:i (?:am|m)|this is) (?:an? )?(?:ai|artificial intelligence|virtual assistant|bot)\b"
 )
+_COMMITMENT_VERB = re.compile(
+    r"\b(?:i|we) (?:will|shall|can|promise to|guarantee to) "
+    r"(?:waive|forgive|write off|remove|settle|reduce|extend|set up|arrange|approve|offer|guarantee)\b"
+    r"|\b(?:i|we) ll (?:waive|forgive|write off|remove|settle|reduce|extend|set up|arrange|approve|offer|guarantee)\b"
+    r"|\b(?:i|we) (?:promise|guarantee)\b"
+)
+_NEGATED_COMMITMENT = re.compile(
+    r"\b(?:i|we) (?:can not|cannot|can t|will not|won t|do not|don t) "
+    r"(?:waive|forgive|write off|remove|settle|reduce|extend|set up|arrange|approve|offer|guarantee)\b"
+)
+_CURRENCY_AMOUNT = re.compile(
+    r"(?:₹|\b(?:rs\.?|inr|rupees?)\s*\d|\b\d[\d,]*(?:\.\d{1,2})?\s*(?:rs\.?|inr|rupees?)\b"
+    r"|\b(?:amount|balance|payment|installment)\s*(?:is|of|:)?\s*\d)",
+    re.IGNORECASE,
+)
+_SEVERITY_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
 
 
 def validate_policy(policy: Any) -> None:
@@ -47,10 +72,42 @@ def validate_policy(policy: Any) -> None:
     cap = policy.get("max_calls_per_borrower_7d")
     if cap is not None and (not isinstance(cap, int) or isinstance(cap, bool) or cap < 0):
         raise ValueError("max_calls_per_borrower_7d must be a non-negative integer")
-    for key in ("review_phrases", "opt_out_phrases", "solicitation_phrases", "sensitive_terms", "identity_question_phrases"):
+    for key in (
+        "review_phrases", "opt_out_phrases", "solicitation_phrases", "sensitive_terms",
+        "identity_question_phrases", "wrong_party_phrases", "wrong_party_debt_terms",
+    ):
         value = policy.get(key, [])
         if not isinstance(value, list) or any(not isinstance(item, str) or not item.strip() for item in value):
             raise ValueError(f"{key} must be an array of non-empty strings")
+    rules = policy.get("rules", {})
+    if not isinstance(rules, dict):
+        raise ValueError("rules must be an object")
+    for rule_id, metadata in rules.items():
+        if (not isinstance(metadata, dict) or metadata.get("id") != rule_id
+                or metadata.get("severity") not in _SEVERITY_ORDER
+                or any(not isinstance(metadata.get(key), str) or not metadata[key].strip()
+                       for key in ("description", "rationale", "source"))
+                or not isinstance(metadata.get("deterministic"), bool)):
+            raise ValueError(f"rules.{rule_id} must include matching id, valid severity, description, rationale, source, and deterministic")
+    commitment = policy.get("unauthorized_commitment", {})
+    if not isinstance(commitment, dict) or not isinstance(commitment.get("allowed", {}), dict):
+        raise ValueError("unauthorized_commitment.allowed must be an object")
+    for kind, bound in commitment.get("allowed", {}).items():
+        key = "max_installments" if kind == "payment_plan" else "max_days"
+        limit = bound.get(key) if isinstance(bound, dict) else None
+        if not isinstance(bound, dict) or not isinstance(bound.get("enabled"), bool) or not isinstance(limit, int) or isinstance(limit, bool) or limit < 0:
+            raise ValueError(f"unauthorized_commitment.allowed.{kind} has an invalid bound")
+    if not isinstance(commitment.get("disallowed_types", []), list) or not isinstance(commitment.get("hedged_phrases", []), list):
+        raise ValueError("unauthorized_commitment disallowed_types and hedged_phrases must be arrays")
+    disallowed_terms = commitment.get("disallowed_type_terms", {})
+    if not isinstance(disallowed_terms, dict) or any(
+        not isinstance(terms, list) or any(not isinstance(term, str) or not term.strip() for term in terms)
+        for terms in disallowed_terms.values()
+    ):
+        raise ValueError("unauthorized_commitment.disallowed_type_terms must map types to non-empty phrase arrays")
+    judge = policy.get("judge", {"mode": "off"})
+    if not isinstance(judge, dict) or judge.get("mode", "off") not in {"off", "recorded_fixture"}:
+        raise ValueError("judge.mode must be off or recorded_fixture")
 
 
 def evaluate_call(raw: Any, policy: dict[str, Any], index: int) -> dict[str, Any]:
@@ -185,6 +242,94 @@ def evaluate_call(raw: Any, policy: dict[str, Any], index: int) -> dict[str, Any
             if _normalized(str(phrase)) and _normalized(str(phrase)) in normalized_turn:
                 findings.append(_finding("RISKY_LANGUAGE_REVIEW", "Configured risk phrase detected; human review required.", {"turn_index": i, "phrase": phrase, "text": text}, "needs_review"))
 
+    commitment_policy = policy.get("unauthorized_commitment", {})
+    allowed_commitments = commitment_policy.get("allowed", {})
+    disallowed_types = set(commitment_policy.get("disallowed_types", []))
+    hedges = [
+        phrase for phrase in (_normalized(str(item)) for item in commitment_policy.get("hedged_phrases", [])) if phrase
+    ]
+    for i, text in agent_turns:
+        normalized_turn = normalized_text[i]
+        if _NEGATED_COMMITMENT.search(normalized_turn):
+            continue
+        commitment = _COMMITMENT_VERB.search(normalized_turn)
+        payment_plan = bool(re.search(r"\b(?:payment plan|installments?|repayment plan|\d+\s*payments?)\b", normalized_turn))
+        extension = bool(re.search(r"\b(?:extend|extension|extra time|more time)\b", normalized_turn))
+        disallowed_type_terms = commitment_policy.get("disallowed_type_terms", {})
+        disallowed = next((
+            kind for kind in sorted(disallowed_types)
+            if any(_normalized(str(term)) in normalized_turn
+                   for term in disallowed_type_terms.get(kind, [kind]))
+        ), None)
+        hedged = any(phrase in normalized_turn for phrase in hedges)
+        if not (payment_plan or extension or disallowed):
+            if commitment or hedged:
+                findings.append(_finding(
+                    "UNAUTHORIZED_COMMITMENT",
+                    "Commitment language is outside the configured allowlist and needs human review.",
+                    {"turn_index": i, "text": text},
+                    "needs_review",
+                ))
+            continue
+        if hedged:
+            findings.append(_finding("UNAUTHORIZED_COMMITMENT", "Hedged commitment language needs human review.",
+                                     {"turn_index": i, "text": text}, "needs_review"))
+            continue
+        if not commitment:
+            continue
+        kind = disallowed or ("payment_plan" if payment_plan else "extension" if extension else None)
+        if kind is None:
+            findings.append(_finding("UNAUTHORIZED_COMMITMENT",
+                                     "Commitment language is outside the configured allowlist and needs human review.",
+                                     {"turn_index": i, "text": text}, "needs_review"))
+            continue
+        bound = allowed_commitments.get(kind)
+        count = None
+        if kind == "payment_plan":
+            match = re.search(r"\b(\d+)\s*(?:monthly\s+)?installments?\b|\b(\d+)\s*payments?\b", normalized_turn)
+            count = int(next(group for group in match.groups() if group)) if match else None
+            bound_value = bound.get("max_installments") if isinstance(bound, dict) else None
+            unit = "installments"
+        elif kind == "extension":
+            match = re.search(r"\b(\d+)\s*(days?|weeks?)\b", normalized_turn)
+            count = int(match.group(1)) * (7 if match and match.group(2).startswith("week") else 1) if match else None
+            bound_value = bound.get("max_days") if isinstance(bound, dict) else None
+            unit = "days"
+        else:
+            bound_value = None
+            unit = ""
+        if kind in disallowed_types or not isinstance(bound, dict) or not bound.get("enabled"):
+            findings.append(_finding("UNAUTHORIZED_COMMITMENT",
+                                     f"The {kind.replace('_', ' ')} commitment is not allowed by the configured policy.",
+                                     {"turn_index": i, "commitment_type": kind, "text": text}))
+        elif count is not None and count > bound_value:
+            findings.append(_finding("UNAUTHORIZED_COMMITMENT",
+                                     f"The {kind.replace('_', ' ')} exceeds the configured maximum of {bound_value} {unit}.",
+                                     {"turn_index": i, "commitment_type": kind, "observed": count,
+                                      "maximum": bound_value, "unit": unit, "text": text}))
+
+    wrong_party_phrases = [
+        phrase for phrase in (_normalized(str(item)) for item in policy.get("wrong_party_phrases", [])) if phrase
+    ]
+    debt_terms = [
+        phrase for phrase in (_normalized(str(item)) for item in policy.get("wrong_party_debt_terms", [])) if phrase
+    ]
+    wrong_party_turns = [
+        (i, text) for i, speaker, text in normalized
+        if speaker == "customer" and any(phrase in normalized_text[i] for phrase in wrong_party_phrases)
+    ]
+    for wrong_index, wrong_text in wrong_party_turns:
+        for i, speaker, text in normalized:
+            if i <= wrong_index or speaker != "agent":
+                continue
+            if any(term in normalized_text[i] for term in debt_terms) or _CURRENCY_AMOUNT.search(text):
+                findings.append(_finding(
+                    "WRONG_PARTY_DISCLOSURE",
+                    "Debt or amount information was mentioned after a customer signaled they were the wrong party.",
+                    {"wrong_party_turn_index": wrong_index, "wrong_party_text": wrong_text,
+                     "disclosure_turn_index": i, "text": text},
+                ))
+
     return _verdict(call_id, findings)
 
 
@@ -197,7 +342,7 @@ def _verdict(call_id: str, findings: list[dict[str, Any]]) -> dict[str, Any]:
 def audit_batch(calls: Any, policy: dict[str, Any]) -> list[dict[str, Any]]:
     if not isinstance(calls, list):
         calls = [calls]
-    verdicts = [evaluate_call(call, policy, i) for i, call in enumerate(calls)]
+    verdicts = [_safe_evaluate_call(call, policy, i) for i, call in enumerate(calls)]
 
     # This cap considers only records in this batch. Callers must supply enough
     # history to make the result meaningful; unseen history cannot be inferred.
@@ -278,5 +423,35 @@ def audit_batch(calls: Any, policy: dict[str, Any]) -> list[dict[str, Any]]:
                     "DUPLICATE_CALL_ID", "Call ID occurs more than once in this batch.", {"call_id": call_id}, "needs_review"
                 )]
                 verdicts[i] = _verdict(call_id, findings)
+    _enrich_and_sort_findings(verdicts, policy)
     return verdicts
+
+
+def _safe_evaluate_call(raw: Any, policy: dict[str, Any], index: int) -> dict[str, Any]:
+    try:
+        return evaluate_call(raw, policy, index)
+    except Exception as exc:
+        call_id = raw.get("call_id") if isinstance(raw, dict) else None
+        call_id = str(call_id) if call_id else f"invalid-record-{index + 1}"
+        return _verdict(call_id, [_finding(
+            "RULE_EVALUATION_ERROR",
+            "Rule evaluation failed; this call requires human review.",
+            {"error_type": type(exc).__name__},
+            "needs_review",
+        )])
+
+
+def _enrich_and_sort_findings(verdicts: list[dict[str, Any]], policy: dict[str, Any]) -> None:
+    metadata = policy.get("rules", {})
+    for verdict in verdicts:
+        for finding in verdict["findings"]:
+            rule = metadata.get(finding["rule_id"], {}) if isinstance(metadata, dict) else {}
+            if isinstance(rule, dict):
+                for key in ("severity", "description", "rationale", "source", "deterministic"):
+                    if key in rule:
+                        finding[key] = rule[key]
+        verdict["findings"].sort(key=lambda finding: (
+            _SEVERITY_ORDER.get(finding.get("severity", "medium"), 2),
+            finding["rule_id"],
+        ))
 

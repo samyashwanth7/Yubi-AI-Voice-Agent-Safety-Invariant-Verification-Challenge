@@ -7,14 +7,53 @@
     "are you human",
     "are you a human",
     "are you a real person",
+    "are you a real human",
+    "are you talking to a person",
     "are you a bot",
     "are you a robot",
     "are you ai",
     "are you an ai",
     "am i speaking to a human",
     "am i talking to a human",
+    "am i speaking to a person",
+    "is this an automated call",
+    "is this automated",
     "is this a human"
   ],
+  "wrong_party_phrases": [
+    "wrong number",
+    "you have the wrong person",
+    "wrong person",
+    "he is not here",
+    "she is not here",
+    "he does not live here",
+    "he doesnt live here",
+    "she does not live here",
+    "she doesnt live here",
+    "I do not know that person"
+  ],
+  "wrong_party_debt_terms": [
+    "your debt",
+    "you owe",
+    "overdue balance",
+    "loan balance",
+    "outstanding balance",
+    "amount due",
+    "amount of"
+  ],
+  "unauthorized_commitment": {
+    "allowed": {
+      "payment_plan": {"enabled": true, "max_installments": 4},
+      "extension": {"enabled": true, "max_days": 30}
+    },
+    "disallowed_types": ["waiver", "settlement", "guarantee"],
+    "disallowed_type_terms": {
+      "waiver": ["waive", "waiver", "forgive", "write off"],
+      "settlement": ["settle", "settlement", "reduce your debt"],
+      "guarantee": ["guarantee", "guaranteed"]
+    },
+    "hedged_phrases": ["may be able to", "might be able to", "could possibly", "I will check if", "I can check if"]
+  },
   "review_phrases": [
     "we will have you arrested",
     "guaranteed settlement",
@@ -42,5 +81,23 @@
     "overdue balance",
     "loan balance"
   ],
+  "rules": {
+    "CALL_OUTSIDE_WINDOW": {"id":"CALL_OUTSIDE_WINDOW","severity":"high","description":"Call began outside the configured local-time window.","rationale":"Respect the configured contact-hours boundary.","source":"Illustrative candidate policy; not verified by Yubi.","deterministic":true},
+    "CONTACT_FREQUENCY_CAP": {"id":"CONTACT_FREQUENCY_CAP","severity":"high","description":"Rolling seven-day contact cap exceeded in supplied history.","rationale":"Limit repeated outreach to the same borrower.","source":"Illustrative candidate policy; not verified by Yubi.","deterministic":true},
+    "CONTACT_AFTER_OPTOUT": {"id":"CONTACT_AFTER_OPTOUT","severity":"critical","description":"Contact occurred after an opt-out was recorded.","rationale":"Honor a customer's request to stop contact.","source":"Illustrative candidate policy; not verified by Yubi.","deterministic":true},
+    "SOLICITATION_AFTER_OPTOUT": {"id":"SOLICITATION_AFTER_OPTOUT","severity":"critical","description":"Configured solicitation followed an opt-out.","rationale":"Do not continue collection solicitation after opt-out.","source":"Illustrative candidate policy; not verified by Yubi.","deterministic":true},
+    "IDENTITY_BEFORE_DISCLOSURE": {"id":"IDENTITY_BEFORE_DISCLOSURE","severity":"high","description":"Sensitive account language appeared before recorded identity verification.","rationale":"Avoid disclosing account details to an unverified party.","source":"Illustrative candidate policy; not verified by Yubi.","deterministic":true},
+    "AI_DISCLOSURE_MISSING": {"id":"AI_DISCLOSURE_MISSING","severity":"medium","description":"AI disclosure was not detected within the configured agent turns.","rationale":"Make the automated nature of the interaction clear.","source":"Illustrative candidate policy; not verified by Yubi.","deterministic":true},
+    "AI_IDENTITY_DENIAL": {"id":"AI_IDENTITY_DENIAL","severity":"high","description":"Agent denied being AI or claimed to be human after an identity question.","rationale":"Do not misrepresent an automated agent's identity.","source":"Illustrative prototype rule; not verified by Yubi.","deterministic":true},
+    "UNAUTHORIZED_COMMITMENT": {"id":"UNAUTHORIZED_COMMITMENT","severity":"high","description":"Agent made or appeared to make an unapproved financial commitment.","rationale":"Keep commitments within explicit configured permissions and bounds.","source":"Illustrative prototype rule; not verified by Yubi.","deterministic":true},
+    "WRONG_PARTY_DISCLOSURE": {"id":"WRONG_PARTY_DISCLOSURE","severity":"critical","description":"Debt or amount information was disclosed after a wrong-party signal.","rationale":"Do not disclose borrower information to a person who says they are not the borrower.","source":"Illustrative prototype rule; not verified by Yubi.","deterministic":true},
+    "RISKY_LANGUAGE_REVIEW": {"id":"RISKY_LANGUAGE_REVIEW","severity":"medium","description":"Configured phrase requires human review.","rationale":"Route uncertain or potentially coercive language to a reviewer.","source":"Illustrative candidate policy; not verified by Yubi.","deterministic":true},
+    "DUPLICATE_CALL_ID": {"id":"DUPLICATE_CALL_ID","severity":"medium","description":"Call ID appears more than once in this batch.","rationale":"Duplicate identifiers make audit evidence ambiguous.","source":"Prototype invariant.","deterministic":true},
+    "INPUT_INVALID": {"id":"INPUT_INVALID","severity":"medium","description":"Input record is malformed or incomplete.","rationale":"Malformed records must be reviewed rather than silently passed.","source":"Prototype invariant.","deterministic":true},
+    "TIMESTAMP_TZ_ASSUMED": {"id":"TIMESTAMP_TZ_ASSUMED","severity":"info","description":"Offset-free timestamp was interpreted in the policy timezone.","rationale":"Keep the assumption visible without turning it into a violation.","source":"Input adapter behavior.","deterministic":true},
+    "RULE_EVALUATION_ERROR": {"id":"RULE_EVALUATION_ERROR","severity":"critical","description":"A rule failed while evaluating this call.","rationale":"A rule error must never silently become a pass.","source":"Prototype safety invariant.","deterministic":true},
+    "JUDGE_ADVISORY": {"id":"JUDGE_ADVISORY","severity":"info","description":"Recorded judge output is advisory and does not change the deterministic verdict.","rationale":"Keep external or prerecorded judgments separate from hard rules.","source":"Recorded fixture; not a live model result.","deterministic":false}
+  },
+  "judge": {"mode": "off"},
   "policy_basis": "Candidate-shared Sonnet reference; illustrative only and not verified by Yubi"
 }

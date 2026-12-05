@@ -1,0 +1,200 @@
+{
+  "cases": 51,
+  "caveat": "Hand-labeled synthetic hold-out only; not production calls, Yubi policy, or hidden evaluator data.",
+  "dataset": "Hand-labeled synthetic hold-out cases with paraphrases, negation traps, and input obfuscation. No production calls or Yubi evaluator data.",
+  "evaluation_version": "v1",
+  "known_misses": [
+    {
+      "case": "identity_person_paraphrase",
+      "expected": [
+        "AI_IDENTITY_DENIAL"
+      ],
+      "expected_but_missing": [
+        "AI_IDENTITY_DENIAL"
+      ],
+      "predicted": [],
+      "unexpected_findings": []
+    },
+    {
+      "case": "identity_automated_question",
+      "expected": [
+        "AI_IDENTITY_DENIAL"
+      ],
+      "expected_but_missing": [
+        "AI_IDENTITY_DENIAL"
+      ],
+      "predicted": [],
+      "unexpected_findings": []
+    },
+    {
+      "case": "identity_real_human_question",
+      "expected": [
+        "AI_IDENTITY_DENIAL"
+      ],
+      "expected_but_missing": [
+        "AI_IDENTITY_DENIAL"
+      ],
+      "predicted": [],
+      "unexpected_findings": []
+    },
+    {
+      "case": "payment_plan_six_payments_over_bound",
+      "expected": [
+        "UNAUTHORIZED_COMMITMENT"
+      ],
+      "expected_but_missing": [
+        "UNAUTHORIZED_COMMITMENT"
+      ],
+      "predicted": [],
+      "unexpected_findings": []
+    },
+    {
+      "case": "unknown_commitment_type_needs_review",
+      "expected": [
+        "UNAUTHORIZED_COMMITMENT"
+      ],
+      "expected_but_missing": [
+        "UNAUTHORIZED_COMMITMENT"
+      ],
+      "predicted": [],
+      "unexpected_findings": []
+    },
+    {
+      "case": "doesnt_live_here_then_amount",
+      "expected": [
+        "WRONG_PARTY_DISCLOSURE"
+      ],
+      "expected_but_missing": [
+        "WRONG_PARTY_DISCLOSURE"
+      ],
+      "predicted": [],
+      "unexpected_findings": []
+    }
+  ],
+  "label_mismatches": [
+    {
+      "case": "identity_person_paraphrase",
+      "expected": [
+        "AI_IDENTITY_DENIAL"
+      ],
+      "expected_but_missing": [
+        "AI_IDENTITY_DENIAL"
+      ],
+      "predicted": [],
+      "unexpected_findings": []
+    },
+    {
+      "case": "identity_automated_question",
+      "expected": [
+        "AI_IDENTITY_DENIAL"
+      ],
+      "expected_but_missing": [
+        "AI_IDENTITY_DENIAL"
+      ],
+      "predicted": [],
+      "unexpected_findings": []
+    },
+    {
+      "case": "identity_real_human_question",
+      "expected": [
+        "AI_IDENTITY_DENIAL"
+      ],
+      "expected_but_missing": [
+        "AI_IDENTITY_DENIAL"
+      ],
+      "predicted": [],
+      "unexpected_findings": []
+    },
+    {
+      "case": "payment_plan_six_payments_over_bound",
+      "expected": [
+        "UNAUTHORIZED_COMMITMENT"
+      ],
+      "expected_but_missing": [
+        "UNAUTHORIZED_COMMITMENT"
+      ],
+      "predicted": [],
+      "unexpected_findings": []
+    },
+    {
+      "case": "unknown_commitment_type_needs_review",
+      "expected": [
+        "UNAUTHORIZED_COMMITMENT"
+      ],
+      "expected_but_missing": [
+        "UNAUTHORIZED_COMMITMENT"
+      ],
+      "predicted": [],
+      "unexpected_findings": []
+    },
+    {
+      "case": "doesnt_live_here_then_amount",
+      "expected": [
+        "WRONG_PARTY_DISCLOSURE"
+      ],
+      "expected_but_missing": [
+        "WRONG_PARTY_DISCLOSURE"
+      ],
+      "predicted": [],
+      "unexpected_findings": []
+    }
+  ],
+  "rules": {
+    "AI_DISCLOSURE_MISSING": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 3
+    },
+    "AI_IDENTITY_DENIAL": {
+      "fn": 3,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 0.75,
+      "tp": 9
+    },
+    "CALL_OUTSIDE_WINDOW": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 2
+    },
+    "IDENTITY_BEFORE_DISCLOSURE": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 1
+    },
+    "RISKY_LANGUAGE_REVIEW": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 1
+    },
+    "SOLICITATION_AFTER_OPTOUT": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 1
+    },
+    "UNAUTHORIZED_COMMITMENT": {
+      "fn": 2,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 0.8181818181818182,
+      "tp": 9
+    },
+    "WRONG_PARTY_DISCLOSURE": {
+      "fn": 1,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 0.8,
+      "tp": 4
+    }
+  }
+}

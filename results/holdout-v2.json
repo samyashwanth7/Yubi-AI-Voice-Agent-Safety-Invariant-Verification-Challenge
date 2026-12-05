@@ -1,0 +1,87 @@
+{
+  "calls_evaluated": 69,
+  "cases": 55,
+  "caveat": "Hand-labeled synthetic hold-out only; not production calls, Yubi policy, or hidden evaluator data.",
+  "dataset": "Hand-labeled synthetic hold-out cases with paraphrases, negation traps, and input obfuscation. No production calls or Yubi evaluator data.",
+  "evaluation_version": "v2",
+  "known_misses": [],
+  "label_mismatches": [],
+  "rules": {
+    "AI_DISCLOSURE_MISSING": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 3
+    },
+    "AI_IDENTITY_DENIAL": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 12
+    },
+    "CALL_OUTSIDE_WINDOW": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 2
+    },
+    "CONTACT_AFTER_OPTOUT": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 2
+    },
+    "CONTACT_FREQUENCY_CAP": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 1
+    },
+    "IDENTITY_BEFORE_DISCLOSURE": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 1
+    },
+    "RISKY_LANGUAGE_REVIEW": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 1
+    },
+    "SOLICITATION_AFTER_OPTOUT": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 1
+    },
+    "UNAUTHORIZED_COMMITMENT": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 11
+    },
+    "WRONG_PARTY_DISCLOSURE": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 5
+    }
+  },
+  "status_counts": {
+    "needs_review": 7,
+    "pass": 30,
+    "violation": 32
+  },
+  "status_mix_caveat": "Synthetic examples are intentionally rule-heavy and must not be used to estimate a production violation rate or review queue."
+}

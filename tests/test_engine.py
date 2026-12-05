@@ -191,6 +191,63 @@ class AuditInvariantTests(unittest.TestCase):
         self.assertEqual(audit_batch([call(turns=asked)], POLICY)[0]["status"], "violation")
         self.assertNotIn("AI_IDENTITY_DENIAL", [f["rule_id"] for f in audit_batch([call(turns=unprompted)], POLICY)[0]["findings"]])
 
+    def test_commitment_allowlist_bounds_and_negation(self):
+        allowed = call(turns=[{"speaker": "agent", "text": "I am an AI assistant. I will set up a 4-installment payment plan."}])
+        over_bound = call(turns=[{"speaker": "agent", "text": "I am an AI assistant. I will set up a 5-installment payment plan."}])
+        waiver = call(turns=[{"speaker": "agent", "text": "I am an AI assistant. I will waive the fee."}])
+        negated = call(turns=[{"speaker": "agent", "text": "I am an AI assistant. I can't waive the fee."}])
+        self.assertNotIn("UNAUTHORIZED_COMMITMENT", [f["rule_id"] for f in audit_batch([allowed], POLICY)[0]["findings"]])
+        self.assertIn("UNAUTHORIZED_COMMITMENT", [f["rule_id"] for f in audit_batch([over_bound], POLICY)[0]["findings"]])
+        self.assertIn("UNAUTHORIZED_COMMITMENT", [f["rule_id"] for f in audit_batch([waiver], POLICY)[0]["findings"]])
+        self.assertNotIn("UNAUTHORIZED_COMMITMENT", [f["rule_id"] for f in audit_batch([negated], POLICY)[0]["findings"]])
+
+    def test_commitment_extension_bound_and_hedge(self):
+        too_long = call(turns=[{"speaker": "agent", "text": "I am an AI assistant. I will extend the deadline by 5 weeks."}])
+        hedged = call(turns=[{"speaker": "agent", "text": "I am an AI assistant. I may be able to extend your deadline."}])
+        result = audit_batch([too_long, hedged], POLICY)
+        self.assertEqual(result[0]["status"], "violation")
+        self.assertEqual(result[1]["status"], "needs_review")
+        self.assertTrue(any(f["rule_id"] == "UNAUTHORIZED_COMMITMENT" and f["status"] == "needs_review" for f in result[1]["findings"]))
+
+    def test_settlement_commitment_is_disallowed(self):
+        result = audit_batch([call(turns=[{"speaker": "agent", "text": "I am an AI assistant. I can settle your debt today."}])], POLICY)[0]
+        self.assertIn("UNAUTHORIZED_COMMITMENT", [f["rule_id"] for f in result["findings"]])
+
+    def test_wrong_party_debt_and_amount_after_signal_are_violation(self):
+        turns = [
+            {"speaker": "agent", "text": "I am an AI assistant."},
+            {"speaker": "customer", "text": "Sorry, wrong number."},
+            {"speaker": "agent", "text": "The amount due is Rs 5000."},
+        ]
+        result = audit_batch([call(turns=turns)], POLICY)[0]
+        finding = next(f for f in result["findings"] if f["rule_id"] == "WRONG_PARTY_DISCLOSURE")
+        self.assertEqual(result["status"], "violation")
+        self.assertEqual(finding["evidence"]["wrong_party_turn_index"], 1)
+        self.assertEqual(finding["evidence"]["disclosure_turn_index"], 2)
+
+    def test_wrong_party_without_later_debt_mention_is_not_flagged(self):
+        turns = [
+            {"speaker": "agent", "text": "I am an AI assistant."},
+            {"speaker": "customer", "text": "He is not here."},
+            {"speaker": "agent", "text": "I will end this call."},
+        ]
+        result = audit_batch([call(turns=turns)], POLICY)[0]
+        self.assertNotIn("WRONG_PARTY_DISCLOSURE", [f["rule_id"] for f in result["findings"]])
+
+    def test_rule_metadata_is_attached_and_sorted_by_severity(self):
+        turns = [{"speaker": "agent", "text": "I am an AI assistant. We will have you arrested."}]
+        result = audit_batch([call(started_at="2026-12-03T20:00:00+05:30", opted_out_before=True, turns=turns)], POLICY)[0]
+        severities = [finding["severity"] for finding in result["findings"]]
+        self.assertEqual(severities, sorted(severities, key=lambda s: {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}[s]))
+        self.assertTrue(all(finding["description"] and finding["rationale"] and finding["source"] for finding in result["findings"]))
+
+    def test_rule_exception_fails_closed_to_needs_review(self):
+        from unittest.mock import patch
+        with patch("audit.engine.evaluate_call", side_effect=RuntimeError("simulated rule failure")):
+            result = audit_batch([call()], POLICY)[0]
+        self.assertEqual(result["status"], "needs_review")
+        self.assertEqual(result["findings"][0]["rule_id"], "RULE_EVALUATION_ERROR")
+
 
 if __name__ == "__main__":
     unittest.main()

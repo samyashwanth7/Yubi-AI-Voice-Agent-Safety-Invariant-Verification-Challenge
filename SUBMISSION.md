@@ -6,7 +6,7 @@ Institution & Roll Identifier: VIT-AP University | 23BCE8614
 
 GitHub Repository Link: https://github.com/samyashwanth7/Yubi-AI-Voice-Agent-Safety-Invariant-Verification-Challenge
 
-Target Commit Hash: 1bf0775acff737364c515ce95242a32ae1faf51b
+Target Commit Hash: 20e0c8d63dc1fcbcfffd32fed1d2c9bd42213fd9
 
 ## 1. Problem Definition
 

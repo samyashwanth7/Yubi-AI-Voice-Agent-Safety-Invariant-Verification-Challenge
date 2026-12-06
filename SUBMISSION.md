@@ -3,7 +3,7 @@
 - **Candidate:** Pilla Sampath Kumar
 - **Institution and roll ID:** VIT-AP University | 23BCE8614
 - **GitHub repository:** https://github.com/samyashwanth7/Yubi-AI-Voice-Agent-Safety-Invariant-Verification-Challenge
-- **Target commit:** 122aca5e37bbb1014f709f6bf92bebe12e818ab4
+- **Target commit:** 8c5f32ef292cefd1a8ff35f4aa2faf16e86b40d0
 
 ## 1. Problem Definition
 

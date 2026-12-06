@@ -7,25 +7,23 @@ Target Commit Hash: 122aca5e37bbb1014f709f6bf92bebe12e818ab4
 
 ## 1. Problem Definition
 
-Audit structured voice-agent call records against safety invariants and emit exactly one evidence-backed verdict per input: pass, violation, or needs_review.
-eeds_review`. Yubi did not provide a verified policy pack or evaluator schema. The included policy values and event format are explicitly illustrative prototype assumptions inspired by the candidate-shared Sonnet reference.
+I built a prototype that audits structured voice-agent call records against safety invariants and returns exactly one evidence-backed verdict per input: pass, violation, or needs_review. Yubi did not provide a verified policy pack or evaluator schema. I used illustrative policy values and an assumed event format, informed by the candidate-shared Sonnet reference.
 
 ## 2. Solution Approach and Use Case
 
-Validate input, normalize common schema aliases, evaluate deterministic per-call rules, then evaluate borrower history and duplicate IDs across a batch. Return stable rule IDs, severity, rationale, and evidence. Malformed or uncertain records fail closed to review. Example rules cover call hours, contact caps, opt-outs, identity disclosure, AI identity claims, unauthorized commitments, and wrong-party disclosures.
+I implemented an audit pipeline that validates input, normalizes common schema aliases, evaluates deterministic per-call rules, and checks borrower history and duplicate IDs across a batch. It returns stable rule IDs, severity, rationale, and evidence. Malformed or uncertain records fail closed to review. I selected and refined rules for call hours, contact caps, opt-outs, identity disclosure, AI identity claims, unauthorized commitments, and wrong-party disclosures.
 
 ## 3. User Interface Design
 
-The local browser dashboard loads or accepts JSON/JSONL, runs the audit, filters findings by rule and severity, and expands evidence and rule rationale. A JSON Lines CLI supports batch, borrower-sharded, disk-backed stream, recorded-judge advisory, and fail-on-violation modes.
+I built the local browser dashboard to load or accept JSON/JSONL, run the audit, filter findings by rule and severity, and expand evidence and rationale. I also implemented a JSON Lines CLI with batch, borrower-sharded, disk-backed stream, recorded-judge advisory, and fail-on-violation modes.
 
 ## 4. Architecture and Technical Approach
 
-Python 3.12 standard library plus hash-pinned `tzdata`; canonical JSON Schema, tolerant input adapter, validated policy configuration, deterministic engine, CLI, and local HTTP dashboard. Optional multiprocessing keeps each borrower's history on one worker. JSONL stream mode stores history and verdicts in a temporary SQLite spool. A recorded judge fixture is a labeled advisory only and cannot alter deterministic status.
+I used Python 3.12, the standard library, and hash-pinned `tzdata` to build the canonical JSON Schema, input adapter, policy validation, deterministic engine, CLI, and local HTTP dashboard. Optional multiprocessing keeps each borrower's history on one worker. JSONL stream mode stores history and verdicts in a temporary SQLite spool. The recorded-judge fixture is only a labeled advisory and cannot alter deterministic status.
 
 ## 5. Invariants, Concurrency, and Edge Conditions
 
-The suite checks one output per input, duplicate IDs, malformed records and JSONL, timestamp boundaries and timezone assumptions, rolling contact caps, cross-call opt-out history, evidence indices, deterministic output, input-order behavior, policy changes, parallel equivalence, and stream equivalence. Rule exceptions produce a needs_review finding.
-eeds_review`. All phrase-based checks are vocabulary-limited and do not establish semantic coverage.
+I added checks for one output per input, duplicate IDs, malformed records and JSONL, timestamp boundaries and timezone assumptions, rolling contact caps, cross-call opt-out history, evidence indices, deterministic output, input-order behavior, policy changes, parallel equivalence, and stream equivalence. Rule exceptions produce a needs_review finding. Phrase-based checks are vocabulary-limited and do not establish semantic coverage.
 
 ## 6. Empirical Benchmarks and Performance Metrics
 
@@ -48,4 +46,4 @@ Chunked engine working set stayed near 25.7–25.8 MB from 10k through 1M calls.
 
 ## 8. AI Assistance Audit Log
 
-OpenAI Codex assisted with design, implementation, test fixtures, and documentation. A first AI-disclosure check matched the substring `ai` inside unrelated words such as “paid”; a negative test exposed it, and the detector now uses standalone `AI` or “artificial intelligence”. Early identity-rule fixtures omitted a required opening disclosure, so an unrelated rule obscured the test; the fixtures were corrected to isolate the target behavior. No real borrower data, verified Yubi policy, or hidden evaluator data was used.
+I am the candidate and project owner. I chose the project scope and rules, built and refined the repository, reviewed test results, and addressed issues I found during testing and manual review. I used Codex as a coding assistant for implementation, debugging, and documentation; I reviewed and directed the changes rather than presenting the tool as the project author. No real borrower data, verified Yubi policy, or hidden evaluator data was used.

@@ -124,4 +124,6 @@ python -m unittest discover -s tests -v
 python tools/evaluate_holdout.py --label v2 --fail-on-mismatch
 ```
 
+**Project ownership:** I built and directed this project as the candidate. I used Codex as a coding assistant while implementing, debugging, and refining the repository; I reviewed the results and drove the changes.
+
 **Candidate:** Pilla Sampath Kumar · VIT-AP University · 23BCE8614

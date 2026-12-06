@@ -28,6 +28,8 @@ python tools/evaluate_holdout.py --label v2
 
 ## Likely questions
 
+**Who built this project?** I did, as the candidate. I made the design choices, reviewed behavior and test results, and refined the repository. I used Codex as a coding assistant for implementation and debugging.
+
 **Where did the rules come from?** The assignment asks for a safety invariant auditor, but no verified Yubi policy pack was supplied. The checked-in values are labeled illustrative, with the candidate-shared Sonnet reference as inspiration. Production rules need written policy-owner approval.
 
 **Why not let an LLM make the final decision?** Hard constraints need repeatable outcomes and evidence. A recorded judge fixture is an optional advisory demonstration only; it cannot override deterministic statuses. A production model would need a separate validation, calibration, and human-review plan.

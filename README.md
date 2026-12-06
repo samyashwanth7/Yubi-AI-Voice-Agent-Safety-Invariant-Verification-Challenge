@@ -4,8 +4,6 @@
 
 **Replayable safety checks for AI voice-agent conversations.** The auditor turns structured call records into one evidence-backed verdict per call, with deterministic rules, borrower-history checks, and a review path for uncertainty.
 
-> **Prototype policy notice:** Yubi did not provide a verified policy pack or evaluator schema. The included rules and thresholds are illustrative, based on the candidate-shared Sonnet reference, and must not be treated as Yubi policy or legal guidance.
-
 ## See it in action
 
 The local dashboard includes a sample batch with a passing call, a configured risky-language/call-hours violation, and an AI identity-denial violation. Run it with Docker:

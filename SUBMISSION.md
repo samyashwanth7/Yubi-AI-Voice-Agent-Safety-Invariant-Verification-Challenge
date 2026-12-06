@@ -1,13 +1,13 @@
 # Problem 4: AI Voice Agent Safety & Invariant Verification
 
-Candidate Name: Pilla Sampath Kumar
-Institution & Roll Identifier: VIT-AP University | 23BCE8614
-GitHub Repository: https://github.com/samyashwanth7/Yubi-AI-Voice-Agent-Safety-Invariant-Verification-Challenge
-Target Commit Hash: 122aca5e37bbb1014f709f6bf92bebe12e818ab4
+- **Candidate:** Pilla Sampath Kumar
+- **Institution and roll ID:** VIT-AP University | 23BCE8614
+- **GitHub repository:** https://github.com/samyashwanth7/Yubi-AI-Voice-Agent-Safety-Invariant-Verification-Challenge
+- **Target commit:** 122aca5e37bbb1014f709f6bf92bebe12e818ab4
 
 ## 1. Problem Definition
 
-I built a prototype that audits structured voice-agent call records against safety invariants and returns exactly one evidence-backed verdict per input: pass, violation, or needs_review. Yubi did not provide a verified policy pack or evaluator schema. I used illustrative policy values and an assumed event format, informed by the candidate-shared Sonnet reference.
+I built a prototype that audits structured voice-agent call records against safety invariants and returns exactly one evidence-backed verdict per input: pass, violation, or needs_review. Yubi did not provide a verified policy pack or evaluator schema. I used illustrative policy values based on standard financial-compliance norms; they are not verified Yubi policy.
 
 ## 2. Solution Approach and Use Case
 
@@ -46,4 +46,4 @@ Chunked engine working set stayed near 25.7–25.8 MB from 10k through 1M calls.
 
 ## 8. AI Assistance Audit Log
 
-I am the candidate and project owner. I chose the project scope and rules, built and refined the repository, reviewed test results, and addressed issues I found during testing and manual review. I used Codex as a coding assistant for implementation, debugging, and documentation; I reviewed and directed the changes rather than presenting the tool as the project author. No real borrower data, verified Yubi policy, or hidden evaluator data was used.
+I am the candidate and project owner. While testing an early AI-disclosure check, I found that substring matching treated “paid” as containing an AI disclosure. I traced the issue to checking for `ai` anywhere in the text, then used a case-insensitive word-boundary match for `AI` and an explicit match for “artificial intelligence.” I added the regression test `test_disclosure_does_not_match_ai_substring` with the sentence “This call may be paid later.” I used Codex to help revise the code and test, reviewed the changes, and ran the test suite. I made the project decisions and directed the repository work; Codex was my coding assistant. No real borrower data, verified Yubi policy, or hidden evaluator data was used.
